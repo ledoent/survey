@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Ledo Enterprises
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="survey_survey_view_form" model="ir.ui.view">
+        <field name="name">survey.survey.form.survey_signature</field>
+        <field name="model">survey.survey</field>
+        <field name="inherit_id" ref="survey.survey_survey_view_form" />
+        <field name="arch" type="xml">
+            <group name="participants" position="after">
+                <group string="Signed Copy" name="signed_copy">
+                    <field
+                        name="signed_copy_mail_template_id"
+                        placeholder="Don't send a copy"
+                    />
+                </group>
+            </group>
+        </field>
+    </record>
+</odoo>

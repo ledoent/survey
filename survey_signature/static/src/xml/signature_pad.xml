@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Ledo Enterprises
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<templates xml:space="preserve">
+    <t t-name="survey_signature.SignaturePad">
+        <div class="o_survey_signature_pad_content">
+            <input
+                type="hidden"
+                t-ref="this.inputRef"
+                t-att-name="this.props.questionId"
+                data-question-type="signature"
+            />
+            <NameAndSignature t-props="this.nameAndSignatureProps" />
+            <div class="form-check mt-3">
+                <input
+                    t-att-id="this.consentInputId"
+                    class="form-check-input o_survey_signature_consent"
+                    type="checkbox"
+                    t-att-checked="this.state.consent"
+                    t-on-change="this.onConsentChange"
+                />
+                <label
+                    class="form-check-label"
+                    t-att-for="this.consentInputId"
+                    t-out="this.props.consentText"
+                />
+            </div>
+        </div>
+    </t>
+</templates>

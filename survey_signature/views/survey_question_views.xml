@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Ledo Enterprises
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="survey_question_form" model="ir.ui.view">
+        <field name="name">survey.question.form.survey_signature</field>
+        <field name="model">survey.question</field>
+        <field name="inherit_id" ref="survey.survey_question_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='answers']" position="attributes">
+                <attribute
+                    name="invisible"
+                    add="question_type == 'signature'"
+                    separator=" or "
+                />
+            </xpath>
+            <xpath expr="//page[@name='options']/group" position="inside">
+                <group
+                    string="Signature"
+                    name="signature"
+                    invisible="question_type != 'signature'"
+                >
+                    <field
+                        name="signature_consent_text"
+                        placeholder="Leave empty to use the company's e-signature consent."
+                    />
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

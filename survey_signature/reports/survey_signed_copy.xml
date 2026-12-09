@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Ledo Enterprises
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="action_report_signed_copy" model="ir.actions.report">
+        <field name="name">Signed Copy</field>
+        <field name="model">survey.user_input</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">survey_signature.report_signed_copy</field>
+        <field
+            name="print_report_name"
+        >'%s - %s' % (object.survey_id.title, object.partner_id.name or object.email or object.id)</field>
+        <field name="binding_model_id" ref="survey.model_survey_user_input" />
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_signed_copy_document">
+        <t t-call="web.external_layout">
+            <div class="page">
+                <h2 t-out="o.survey_id.title" />
+                <p class="text-muted">
+                    Completed <span t-field="o.end_datetime" />
+                </p>
+                <t t-foreach="o._signed_copy_questions()" t-as="question">
+                    <h4
+                        t-if="question.is_page"
+                        class="mt-4 pb-1 border-bottom"
+                        t-out="question.title"
+                    />
+                    <div t-else="" class="mt-2" style="page-break-inside: avoid;">
+                        <strong t-out="question.title" />
+                        <t t-set="lines" t-value="o._signed_copy_answers(question)" />
+                        <div t-if="not lines" class="text-muted">-</div>
+                        <t t-foreach="lines" t-as="line">
+                            <div t-if="line.answer_type == 'signature'">
+                                <img
+                                    t-att-src="image_data_uri(line.value_signature)"
+                                    style="max-height: 80px; max-width: 320px;"
+                                />
+                                <div>
+                                    Signed by <span t-out="line.value_signature_name" />
+                                </div>
+                            </div>
+                            <div
+                                t-elif="line.answer_type == 'text_box'"
+                                style="white-space: pre-line;"
+                                t-out="line.value_text_box"
+                            />
+                            <div t-else="" t-out="line.display_name" />
+                        </t>
+                    </div>
+                </t>
+                <t t-set="evidence" t-value="o._signed_copy_evidence()" />
+                <div t-if="evidence" class="mt-4" style="page-break-inside: avoid;">
+                    <h4 class="pb-1 border-bottom">Electronic signature record</h4>
+                    <table class="table table-sm small">
+                        <thead>
+                            <tr>
+                                <th>Signer</th>
+                                <th>Signed on (UTC)</th>
+                                <th>Method</th>
+                                <th>IP address</th>
+                                <th>Consent</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="evidence" t-as="record">
+                                <td t-out="record.signer_name" />
+                                <td t-out="record.signed_on" />
+                                <td>
+                                    <span t-field="record.method" />
+                                </td>
+                                <td t-out="record.ip_address" />
+                                <td>
+                                    <t t-if="record.consent_accepted">Accepted: </t>
+                                    <span t-out="record.consent_text" />
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p class="small text-muted">
+                        Fingerprint of the answers above (SHA-256):
+                        <span t-out="evidence[:1].document_hash" />
+                    </p>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_signed_copy">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="survey_signature.report_signed_copy_document" />
+            </t>
+        </t>
+    </template>
+</odoo>
