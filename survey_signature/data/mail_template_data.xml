@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Ledo Enterprises
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo noupdate="1">
+    <record id="mail_template_signed_copy" model="mail.template">
+        <field name="name">Survey: Signed Copy</field>
+        <field name="model_id" ref="survey.model_survey_user_input" />
+        <field name="subject">Your completed {{ object.survey_id.display_name }}</field>
+        <field
+            name="email_from"
+        >{{ (object.survey_id.create_uid.email_formatted or user.email_formatted or user.company_id.catchall_formatted) }}</field>
+        <!-- survey.user_input has no default email field: address it here. -->
+        <field name="partner_to">{{ object.partner_id.id or '' }}</field>
+        <field
+            name="email_to"
+        >{{ (not object.partner_id and object.email) or '' }}</field>
+        <field
+            name="description"
+        >Sent to the participant on completion, with a PDF of their answers and signatures</field>
+        <field name="email_layout_xmlid">mail.mail_notification_light</field>
+        <field name="body_html" type="html">
+            <div style="margin: 0px; padding: 0px; font-size: 13px;">
+                <p>Hello,</p>
+                <p>
+        Thank you for completing
+        <strong t-out="object.survey_id.display_name or ''">Credit Application</strong>.
+        A copy of what you submitted, with your signature, is attached for your records.
+    </p>
+                <p>If anything in it is wrong, reply to this email.</p>
+            </div>
+        </field>
+        <field
+            name="report_template_ids"
+            eval="[(4, ref('survey_signature.action_report_signed_copy'))]"
+        />
+        <field name="auto_delete" eval="True" />
+    </record>
+</odoo>

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Ledo Enterprises
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="survey_user_input_view_form" model="ir.ui.view">
+        <field name="name">survey.user_input.form.survey_signature</field>
+        <field name="model">survey.user_input</field>
+        <field name="inherit_id" ref="survey.survey_user_input_view_form" />
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button
+                    name="action_view_sign_evidence"
+                    type="object"
+                    class="oe_stat_button"
+                    icon="signature"
+                    invisible="not sign_evidence_count"
+                    groups="survey.group_survey_manager"
+                >
+                    <field
+                        string="Signatures"
+                        name="sign_evidence_count"
+                        widget="statinfo"
+                    />
+                </button>
+            </div>
+        </field>
+    </record>
+
+    <record id="survey_user_input_line_view_form" model="ir.ui.view">
+        <field name="name">survey.user_input.line.form.survey_signature</field>
+        <field name="model">survey.user_input.line</field>
+        <field name="inherit_id" ref="survey.survey_user_input_line_view_form" />
+        <field name="arch" type="xml">
+            <field name="suggested_answer_id" position="after">
+                <field
+                    name="value_signature"
+                    widget="image"
+                    colspan="2"
+                    invisible="answer_type != 'signature'"
+                />
+                <field
+                    name="value_signature_name"
+                    colspan="2"
+                    invisible="answer_type != 'signature'"
+                />
+                <field
+                    name="signature_mode"
+                    colspan="2"
+                    invisible="answer_type != 'signature'"
+                />
+                <field
+                    name="signature_consent_accepted"
+                    colspan="2"
+                    invisible="answer_type != 'signature'"
+                />
+                <field
+                    name="signature_consent_text"
+                    colspan="2"
+                    invisible="answer_type != 'signature'"
+                />
+                <field
+                    name="sign_evidence_id"
+                    colspan="2"
+                    invisible="answer_type != 'signature'"
+                    groups="survey.group_survey_manager"
+                />
+            </field>
+        </field>
+    </record>
+</odoo>

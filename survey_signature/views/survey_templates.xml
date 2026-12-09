@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Ledo Enterprises
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <template
+        id="question_container"
+        inherit_id="survey.question_container"
+        name="Survey: signature question"
+    >
+        <xpath expr="//t[@t-call='survey.question_matrix']" position="after">
+            <t
+                t-if="question.question_type == 'signature'"
+                t-call="survey_signature.question_signature"
+            />
+        </xpath>
+    </template>
+
+    <template id="question_signature" name="Question: signature">
+        <t
+            t-set="signature_line"
+            t-value="answer_lines.filtered(lambda line: line.answer_type == 'signature')[:1]"
+        />
+        <t t-if="survey_form_readonly" t-call="survey_signature.signature_readonly" />
+        <div
+            t-else=""
+            class="o_survey_signature_pad"
+            t-att-data-props="json.dumps({
+                'questionId': question.id,
+                'consentText': question.signature_consent_display,
+                'defaultName': signature_line.value_signature_name or answer.partner_id.name or '',
+                'signatureImage': image_data_uri(signature_line.value_signature) if signature_line else '',
+            })"
+        />
+    </template>
+
+    <template id="signature_readonly" name="Question: signature, read-only">
+        <div class="o_survey_signature_readonly">
+            <t t-if="signature_line">
+                <img
+                    class="o_survey_signature_image img-fluid border rounded p-2 bg-white"
+                    t-att-src="image_data_uri(signature_line.value_signature)"
+                    alt="Signature"
+                />
+                <div class="mt-2 small">
+                    Signed by <span t-out="signature_line.value_signature_name" />
+                </div>
+            </t>
+            <div t-else="" class="fst-italic text-muted">Not signed</div>
+        </div>
+    </template>
+
+    <template
+        id="survey_page_print"
+        inherit_id="survey.survey_page_print"
+        name="Survey: print signature answers"
+    >
+        <xpath expr="//t[@t-call='survey.question_matrix']" position="after">
+            <t t-if="question.question_type == 'signature'">
+                <t
+                    t-set="signature_line"
+                    t-value="answer_lines.filtered(lambda line: line.answer_type == 'signature')[:1]"
+                />
+                <t t-call="survey_signature.signature_readonly" />
+            </t>
+        </xpath>
+    </template>
+</odoo>
