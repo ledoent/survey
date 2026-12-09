@@ -1,0 +1,1 @@
+odoo-addon-sign_oca_base @ git+https://github.com/ledoent/sign.git@20.0-add-sign_oca_base#subdirectory=sign_oca_base
