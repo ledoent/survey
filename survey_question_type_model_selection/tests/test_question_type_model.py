@@ -72,16 +72,15 @@ class TestSurveyModelSelection(BaseCommon, HttpCase):
         url = (
             f"/survey/model_selection/{self.survey.access_token}/{answer.access_token}"
         )
+        # In the database's order, as the route sorts: collations differ.
         us_states = self.env["res.country.state"].search(
-            [("country_id.code", "=", "US")]
+            [("country_id.code", "=", "US")], order="name"
         )
         records = self.make_jsonrpc_request(
             url,
             {"question_id": self.question.id, "parent_id": self.env.ref("base.us").id},
         )
-        self.assertEqual(
-            [record["id"] for record in records], us_states.sorted("name").ids
-        )
+        self.assertEqual([record["id"] for record in records], us_states.ids)
         refused = [
             # a country the country question does not offer
             (
