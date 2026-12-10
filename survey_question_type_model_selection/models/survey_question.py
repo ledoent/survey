@@ -34,7 +34,7 @@ class SurveyQuestion(models.Model):
         try:
             domain = ast.literal_eval(self.question_domain)
             return domain if isinstance(domain, list) else []
-        except Exception:
+        except (ValueError, SyntaxError):
             return []
 
     def get_model_options(self):

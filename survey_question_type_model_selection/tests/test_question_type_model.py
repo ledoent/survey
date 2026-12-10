@@ -8,6 +8,10 @@ from odoo.addons.base.tests.common import BaseCommon
 
 @tagged("-at_install", "post_install")
 class TestSurveyModelSelection(BaseCommon, HttpCase):
+    # Keep the fixtures readable by the test: 20.0 rebinds them to a plain
+    # internal user otherwise, who cannot read surveys.
+    _test_user_groups = ()
+
     @classmethod
     def setUpClass(cls):
         super().setUpClass()

@@ -21,23 +21,6 @@
                     />
                 </group>
             </xpath>
-            <xpath expr="//div[hasclass('o_preview_questions')]" position="inside">
-                <div
-                    invisible="question_type != 'model'"
-                    role="img"
-                    aria-label="Model selection"
-                    title="Model selection answers"
-                >
-                    <span>State</span>
-                    <br />
-                    <i
-                        class="fa fa-minus fa-4x"
-                        role="img"
-                        aria-label="Model selection"
-                        title="Model selection"
-                    />
-                </div>
-            </xpath>
         </field>
     </record>
 </odoo>

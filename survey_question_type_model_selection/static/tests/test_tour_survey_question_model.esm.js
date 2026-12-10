@@ -7,7 +7,7 @@ registry.category("web_tour.tours").add("test_survey_question_model", {
     url: "/survey/start/b137640d-14d4-4748-9ef6-344caaaaaaf",
     steps: () => [
         {
-            trigger: 'button.btn.btn-primary.btn-lg:contains("Start Survey")',
+            trigger: 'button[value="start"]:not(.disabled)',
             run: "click",
         },
         {
@@ -21,7 +21,7 @@ registry.category("web_tour.tours").add("test_survey_question_model", {
         },
         {
             content: "wait dropdown",
-            trigger: ".choices__item--choice[data-value='449']",
+            trigger: ".choices__item--choice[data-value]:not(.choices__placeholder)",
             run: "click",
         },
         {
@@ -30,13 +30,8 @@ registry.category("web_tour.tours").add("test_survey_question_model", {
             run: "click",
         },
         {
-            content: "Modal",
-            trigger: "footer:contains('Submit') button.btn-primary",
-            run: "click",
-        },
-        {
             content: "Thank you",
-            trigger: 'h1:contains("Thank you!")',
+            trigger: 'p:contains("Thank you!")',
         },
     ],
 });
