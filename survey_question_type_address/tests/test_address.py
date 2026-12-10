@@ -408,6 +408,50 @@ class TestAddressQuestion(TransactionCase):
             "Not in another country when the question keeps its own",
         )
 
+    def test_suggestions_match_what_was_typed(self):
+        """Results sharing only the house number are dropped, abbreviations
+        match their full word, and the best match comes first."""
+        noise = [
+            feature(
+                type="house",
+                housenumber=number,
+                street=street,
+                city=city,
+                state="Texas",
+                postcode="77009",
+                countrycode="US",
+            )
+            for number, street, city in (
+                ("100", "Wythe Creek Road", "Poquoson"),
+                ("1002", "Boundary Street", "Houston"),
+            )
+        ]
+        road = feature(
+            type="house",
+            housenumber="100",
+            street="Market Road",
+            city="Harrisburg",
+            state="Pennsylvania",
+            postcode="17102",
+            countrycode="US",
+        )
+        _calls, provider = self._provider([*noise, road, HARRISBURG])
+        with provider:
+            results = self._as_public(self.billing)._address_suggest(
+                self.answer, query="100 Market St Harr", country=self.us
+            )
+            self.assertEqual(
+                [(r["label"], r["detail"]) for r in results],
+                [
+                    ("100 Market Street", "Harrisburg, PA 17101"),
+                    ("100 Market Road", "Harrisburg, PA 17102"),
+                ],
+            )
+            results = self._as_public(self.billing)._address_suggest(
+                self.answer, query="100 Market Rd", country=self.us
+            )
+        self.assertEqual(results[0]["label"], "100 Market Road")
+
     def test_suggestions_short_or_off(self):
         calls, provider = self._provider([HARRISBURG])
         with provider:

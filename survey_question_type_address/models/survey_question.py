@@ -5,6 +5,7 @@ import logging
 import re
 import threading
 import time
+import unicodedata
 from collections import OrderedDict, deque
 
 import requests
@@ -41,6 +42,28 @@ NUMBER_FIRST = frozenset(
 
 SUGGEST_MIN_LENGTH = 3
 SUGGEST_LIMIT = 5
+# Street words written short, which the start of the full word does not match.
+ABBREVIATIONS = {
+    "apt": "apartment",
+    "blvd": "boulevard",
+    "cir": "circle",
+    "ct": "court",
+    "ft": "fort",
+    "hwy": "highway",
+    "ln": "lane",
+    "mt": "mount",
+    "ne": "northeast",
+    "nw": "northwest",
+    "pkwy": "parkway",
+    "pl": "place",
+    "rd": "road",
+    "se": "southeast",
+    "sq": "square",
+    "ste": "suite",
+    "sw": "southwest",
+    "ter": "terrace",
+    "trl": "trail",
+}
 
 # Suggestions: a small in-process cache, and limits on calls to the provider.
 # Both are per worker; the public Photon instance asks for fair use.
@@ -72,6 +95,12 @@ def _call_allowed(key, now):
         answer_calls.append(now)
         _calls.append(now)
         return True
+
+
+def _words(text):
+    """The words of a text, lowercase and without accents."""
+    text = unicodedata.normalize("NFKD", text or "").casefold()
+    return re.findall(r"\w+", "".join(c for c in text if not unicodedata.combining(c)))
 
 
 class SurveyQuestion(models.Model):
@@ -454,9 +483,39 @@ class SurveyQuestion(models.Model):
                 continue
             seen.add(key)
             results.append(value)
-            if len(results) == SUGGEST_LIMIT:
-                break
-        return results
+        if not postcode:
+            results = self._address_rank(results, query)
+        return results[:SUGGEST_LIMIT]
+
+    @api.model
+    def _address_rank(self, results, query):
+        """The results that match what was typed, best first.
+
+        The provider fills its list with addresses that share only the house
+        number. A result is kept when it matches as many typed words as the
+        best result does, or one fewer; each word matches the start of a word
+        of the address, or of the word it abbreviates.
+        """
+        typed = [{word, ABBREVIATIONS.get(word, word)} for word in _words(query)]
+
+        def score(value):
+            words = _words(
+                " ".join(
+                    value[key] or ""
+                    for key in ("label", "detail", "street", "city", "zip")
+                )
+            )
+            return sum(
+                any(word.startswith(form) for form in forms for word in words)
+                for forms in typed
+            )
+
+        scores = [score(value) for value in results]
+        best = max(scores, default=0)
+        if not best:
+            return results
+        ranked = sorted(range(len(results)), key=lambda index: -scores[index])
+        return [results[i] for i in ranked if scores[i] >= max(1, best - 1)]
 
     def _address_provider_lang(self):
         lang = (self.env.lang or "en_US")[:2]
