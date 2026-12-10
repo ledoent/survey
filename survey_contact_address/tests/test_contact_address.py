@@ -1,5 +1,6 @@
 # Copyright 2026 Ledo Enterprises
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+from odoo.exceptions import ValidationError
 from odoo.tests import TransactionCase, tagged
 
 
@@ -139,7 +140,43 @@ class TestSurveyContactAddress(TransactionCase):
             ],
         )
 
-    def _prefill_survey(self):
+    def test_same_as_reaches_the_contact(self):
+        """Only the copy is linked to the contact: its address is the copy's."""
+        self.q_billing.res_partner_field = False
+        user_input = self._submit(
+            {
+                self.q_company: "Acme Tools",
+                self.q_billing: self.harrisburg,
+                self.q_registered: {"same_as": True},
+            }
+        )
+        self.assertEqual(user_input.partner_id.city, "Harrisburg")
+        self.assertEqual(user_input.partner_id.state_id, self.pennsylvania)
+
+    def test_node_contact_keeps_its_own_address(self):
+        """A node without a contact type opens an "Other Address": as a
+        "Contact", Odoo would copy its address to the applicant's company."""
+        self.q_reference.res_partner_type = False
+        user_input = self._submit(
+            {
+                self.q_company: "Acme Tools",
+                self.q_reference: "North Supply",
+                self.q_reference_address: self.toronto,
+            }
+        )
+        company = user_input.partner_id
+        self.assertFalse(company.city)
+        self.assertRecordValues(
+            company.child_ids, [{"type": "other", "city": "Toronto"}]
+        )
+
+    def test_address_question_fills_only_the_complete_address(self):
+        with self.assertRaises(ValidationError):
+            self.q_billing.res_partner_field = self.env["ir.model.fields"]._get(
+                "res.partner", "street"
+            )
+
+    def _prefill_survey(self, **vals):
         """A survey about the participant's own contact: no nodes."""
         survey = self.env["survey.survey"].create(
             {"title": "Your details", "prefill_from_contact": True}
@@ -153,6 +190,7 @@ class TestSurveyContactAddress(TransactionCase):
                     "sequence": sequence,
                     "question_type": "address",
                     "res_partner_field": field.id,
+                    **vals,
                 }
                 for sequence, title in enumerate(["Billing", "Registered"])
             ]
@@ -160,14 +198,17 @@ class TestSurveyContactAddress(TransactionCase):
         registered.address_same_as_id = billing
         return survey, billing, registered
 
-    def test_prefilled_from_the_contact(self):
-        survey, billing, registered = self._prefill_survey()
+    def _prefilled(self, survey, **partner_vals):
         partner = self.env["res.partner"].create(
-            {"name": "Pat Example", "email": "pat@example.com", **self.harrisburg}
+            {"name": "Pat Example", "email": "pat@example.com", **partner_vals}
         )
-        lines = survey._create_answer(partner=partner).user_input_line_ids.grouped(
+        return survey._create_answer(partner=partner).user_input_line_ids.grouped(
             "question_id"
         )
+
+    def test_prefilled_from_the_contact(self):
+        survey, billing, registered = self._prefill_survey()
+        lines = self._prefilled(survey, **self.harrisburg)
         self.assertEqual(
             lines[billing].value_address,
             "100 Market Street, Suite 4, Harrisburg PA 17101, United States",
@@ -184,3 +225,38 @@ class TestSurveyContactAddress(TransactionCase):
             {"name": "Pat Example", "country_id": self.us.id}
         )
         self.assertFalse(survey._create_answer(partner=partner).user_input_line_ids)
+
+    def test_prefill_leaves_out_what_the_question_cannot_take(self):
+        # A US-only question and a contact in Canada: nothing, and no error.
+        survey = self._prefill_survey(
+            address_show_country=False, address_country_id=self.us.id
+        )[0]
+        self.assertFalse(self._prefilled(survey, **self.toronto))
+        # A state of another country is dropped, the rest kept.
+        survey = self._prefill_survey()[0]
+        lines = self._prefilled(
+            survey, **dict(self.harrisburg, state_id=self.ontario.id)
+        )
+        billing = lines[survey.question_ids[0]]
+        self.assertEqual(billing.value_address_city, "Harrisburg")
+        self.assertFalse(billing.value_address_state_id)
+
+    def test_prefill_copies_only_a_prefilled_address(self):
+        """A "Same as" whose source is someone else's address, in a node, is
+        not ticked: the source is not filled in from this contact."""
+        survey, billing, registered = self._prefill_survey()
+        node = self.env["survey.question"].create(
+            {
+                "survey_id": survey.id,
+                "title": "Bank",
+                "sequence": -1,
+                "question_type": "char_box",
+                "res_partner_field": self.env["ir.model.fields"]
+                ._get("res.partner", "name")
+                .id,
+            }
+        )
+        billing.write({"survey_question_node_id": node.id, "sequence": 0})
+        lines = self._prefilled(survey, **self.harrisburg)
+        self.assertFalse(lines[registered].value_address_same_as)
+        self.assertEqual(lines[registered].value_address_city, "Harrisburg")

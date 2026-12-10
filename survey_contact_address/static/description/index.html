@@ -403,9 +403,18 @@ starts as a copy, its “Same as” box ticked.</li>
 </div>
 <div class="section" id="usage">
 <h2><a class="toc-backref" href="#toc-entry-1">Usage</a></h2>
-<p>On an address question, set <em>Contact field</em> to <strong>Complete Address</strong>. Use
-<em>Node</em> and <em>Contact address type</em> as for any other question, for an
-address that belongs to another contact: a trade reference, a bank.</p>
+<p>On an address question, set <em>Contact field</em> to <strong>Complete Address</strong>. An
+address question cannot be linked to any other contact field.</p>
+<p>For an address that belongs to another contact, such as a trade
+reference or a bank, put the question in that contact’s <em>Node</em>. The
+contact the node opens gets the type <em>Other Address</em> unless the node’s
+name question sets another <em>Contact address type</em>: as a <em>Contact</em> it
+would share its parent’s address.</p>
+<p>When several address questions fill in the same contact, the last one
+answered is used, as for any other contact field.</p>
+<p>Prefill leaves out what the question cannot take: a contact abroad when
+the question does not show the country, and a state that is not in the
+contact’s country.</p>
 </div>
 <div class="section" id="bug-tracker">
 <h2><a class="toc-backref" href="#toc-entry-2">Bug Tracker</a></h2>
