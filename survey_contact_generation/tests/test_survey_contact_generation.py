@@ -176,6 +176,16 @@ class SurveyContactGenerationCase(SurveyCase, HttpCase):
 
 @tagged("-at_install", "post_install")
 class SurveyContactGenerationTests(SurveyContactGenerationCase):
+    def test_contact_field_domain(self):
+        """The question form reads which contact fields a question may fill."""
+        question = self.survey.question_ids.filtered(lambda q: q.title == "Name")
+        domain = question.read(["allowed_partner_field_domain"])[0][
+            "allowed_partner_field_domain"
+        ]
+        names = self.env["ir.model.fields"].search(domain).mapped("name")
+        self.assertIn("name", names)
+        self.assertIn("parent_name", names)
+
     def test_contact_generation(self):
         partner = self.env["res.partner"].search(
             [("email", "=", "survey_contact_generation@test.com")]
