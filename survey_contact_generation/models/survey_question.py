@@ -6,7 +6,7 @@ from odoo import api, fields, models
 class SurveyQuestion(models.Model):
     _inherit = "survey.question"
 
-    allowed_partner_field_domain = fields.Binary(
+    allowed_partner_field_domain = fields.Json(
         compute="_compute_allowed_partner_field_domain",
     )
     res_partner_field = fields.Many2one(
