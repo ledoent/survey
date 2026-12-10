@@ -5,6 +5,7 @@ from odoo.tools import html2plaintext
 
 TEXT_TYPES = ("char_box", "text_box")
 CHOICE_TYPES = ("simple_choice", "multiple_choice")
+KNOWN_TYPES = (*TEXT_TYPES, *CHOICE_TYPES, "numerical_box", "date", "datetime")
 
 
 class SurveyUserInput(models.Model):
@@ -73,6 +74,10 @@ class SurveyUserInput(models.Model):
         if isinstance(value, models.BaseModel):
             if not value:
                 return None
+            if question_type not in KNOWN_TYPES:
+                # A type another module adds to answer with a record, such as
+                # a model selection: answered with the record itself.
+                return value[:1].id
             value = ", ".join(value.mapped("display_name"))
         if question_type in TEXT_TYPES:
             if question.res_partner_field.ttype == "html":

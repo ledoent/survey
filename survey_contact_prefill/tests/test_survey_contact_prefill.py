@@ -1,5 +1,7 @@
 # Copyright 2026 Ledo Enterprises
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+from types import SimpleNamespace
+
 from odoo import Command
 from odoo.tests import HttpCase, new_test_user, tagged
 
@@ -163,3 +165,23 @@ class TestSurveyContactPrefill(HttpCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn('value="Acme Tools"', response.text)
         self.assertIn('value="ada@example.com"', response.text)
+
+    def test_record_for_a_type_answered_with_records(self):
+        """A question type added by another module gets the record's id."""
+        user_input = self.env["survey.user_input"]
+        country = self.env.ref("base.us")
+        field = SimpleNamespace(ttype="many2one")
+        model_question = SimpleNamespace(question_type="model", res_partner_field=field)
+        self.assertEqual(
+            user_input._prefill_answer(model_question, country), country.id
+        )
+        self.assertIsNone(
+            user_input._prefill_answer(model_question, country.browse()),
+            "No record, no answer",
+        )
+        text_question = SimpleNamespace(
+            question_type="char_box", res_partner_field=field
+        )
+        self.assertEqual(
+            user_input._prefill_answer(text_question, country), country.display_name
+        )
