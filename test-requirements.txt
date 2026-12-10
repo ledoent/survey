@@ -1,0 +1,1 @@
+odoo-addon-survey_contact_generation @ git+https://github.com/ledoent/survey.git@20.0-mig-survey_contact_generation#subdirectory=survey_contact_generation

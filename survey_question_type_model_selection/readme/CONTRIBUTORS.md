@@ -1,0 +1,5 @@
+- [Tecnativa](https://www.tecnativa.com)
+  - Eduardo Ezerouali
+  - Carlos López
+- [Ledo Enterprises](https://ledoweb.com)
+  - Don Kendall
