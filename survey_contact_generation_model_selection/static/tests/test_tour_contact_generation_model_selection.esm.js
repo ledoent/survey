@@ -6,31 +6,24 @@ registry
         steps: () => [
             {
                 content: "Start Survey",
-                trigger: "button.btn:contains('Start Survey')",
+                trigger: 'button[value="start"]:not(.disabled)',
                 run: "click",
             },
             {
                 content: "Name",
-                trigger: "div.js_question-wrapper:contains('Name') input",
+                trigger: ".o_survey_question:has(h2:contains('Name')) input",
                 run: "edit My Name",
             },
             {
                 content: "Email",
-                trigger: "div.js_question-wrapper:contains('Email') input",
+                trigger: ".o_survey_question:has(h2:contains('Email')) input",
                 run: "edit survey_contact_generation@test.com",
             },
             {
-                // Now click input explicitly
-                content: "focus input",
-                trigger: "div.js_question-wrapper:contains('State') div.choices",
-                run: "click",
-            },
-            {
-                // Wait for dropdown to appear
-                content: "wait dropdown",
+                content: "State",
                 trigger:
-                    "div.js_question-wrapper:contains('State') div.choices__inner option:contains('Murcia (ES)'):not(:visible)",
-                run: "click",
+                    ".o_survey_question:has(h2:contains('State')) select:has(option:contains('Murcia'))",
+                run: "selectByLabel Murcia",
             },
             {
                 content: "Click Submit and finish the survey",
@@ -38,14 +31,8 @@ registry
                 run: "click",
             },
             {
-                content: "Modal",
-                trigger: "footer:contains('Submit') button.btn-primary",
-                run: "click",
-            },
-            // Final page
-            {
                 content: "Thank you",
-                trigger: 'h1:contains("Thank you!")',
+                trigger: 'p:contains("Thank you!")',
             },
         ],
     });

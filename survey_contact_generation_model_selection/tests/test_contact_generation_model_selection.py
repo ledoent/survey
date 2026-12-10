@@ -37,15 +37,26 @@ class TestContactGenerationModelSelection(SurveyCase, HttpCase):
                 "res_partner_field": cls.env.ref("base.field_res_partner__email").id,
             }
         )
+        cls.question_country = cls.env["survey.question"].create(
+            {
+                "survey_id": cls.survey.id,
+                "title": "Country",
+                "question_type": "model",
+                "question_model_id": cls.env.ref("base.model_res_country").id,
+                "question_default_ref": f"res.country,{cls.env.ref('base.es').id}",
+                "res_partner_field": cls.env.ref(
+                    "base.field_res_partner__country_id"
+                ).id,
+            }
+        )
         cls.question3 = cls.env["survey.question"].create(
             {
                 "survey_id": cls.survey.id,
                 "title": "State",
                 "question_type": "model",
                 "question_model_id": cls.env.ref("base.model_res_country_state").id,
-                "question_domain": '[("country_id", "in", [{}])]'.format(
-                    cls.env.ref("base.es").id
-                ),
+                "question_parent_id": cls.question_country.id,
+                "res_partner_field": cls.env.ref("base.field_res_partner__state_id").id,
             }
         )
         cls.initial_user_inputs = cls.survey.user_input_ids
@@ -60,3 +71,5 @@ class TestContactGenerationModelSelection(SurveyCase, HttpCase):
             [("email", "=", "survey_contact_generation@test.com")]
         )
         self.assertEqual(partner, user_input.partner_id)
+        self.assertEqual(partner.country_id, self.env.ref("base.es"))
+        self.assertEqual(partner.state_id, self.env.ref("base.state_es_mu"))
