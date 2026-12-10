@@ -1,33 +1,36 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
-    <template id="question_model" name="Survey Model selection Searchable Single Input">
-        <div
-            t-att-id="question.id"
-            class="js_question-wrapper"
-            style="position: relative;"
-        >
+    <template id="question_model" name="Question: model selection">
+        <t
+            t-set="model_values"
+            t-value="question._model_selection_render_values(answer, answer_lines)"
+        />
+        <div class="o_survey_answer_wrapper">
             <select
-                t-att-id="'model_input_' + str(question.id)"
-                class="form-control survey-model-select"
+                t-attf-class="form-select o_survey_question_model #{'form-select-lg' if survey.questions_layout == 'page_per_question' else ''}"
+                t-att-name="question.id"
+                t-att-aria-label="question.title"
                 data-question-type="model"
+                t-att-data-parent-question="question.question_parent_id.id if question.question_parent_field_id else None"
             >
-                <t t-foreach="question.get_model_options()" t-as="opt">
-                    <option
-                        t-att-value="opt[0]"
-                        t-att-data-model="opt[2]"
-                        t-att-selected="answer_lines and answer_lines == str(opt[0])"
-                    >
-                        <t t-out="opt[1]" />
-                    </option>
-                </t>
+                <option
+                    value=""
+                    t-att-selected="not model_values['selected_id'] or None"
+                >
+                    <t
+                        t-if="question.question_placeholder"
+                        t-out="question.question_placeholder"
+                    />
+                    <t t-else="">Select...</t>
+                </option>
+                <option
+                    t-foreach="model_values['records']"
+                    t-as="record"
+                    t-att-value="record.id"
+                    t-att-selected="record.id == model_values['selected_id'] or None"
+                    t-out="record.display_name"
+                />
             </select>
-            <input
-                type="hidden"
-                t-att-id="'model_value_' + str(question.id)"
-                t-att-name="str(question.id)"
-                data-question-type="model"
-                t-att-value="answer_lines if answer_lines else ''"
-            />
         </div>
     </template>
     <template

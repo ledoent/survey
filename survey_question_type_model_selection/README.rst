@@ -32,8 +32,18 @@ Survey model selection question type
 
 |badge1| |badge2| |badge3| |badge4| |badge5|
 
-This module add Model selection field question type for attach on survey
-page.
+This module adds a *Model selection* question type: the participant
+picks a record of a model from a list, such as their country or state.
+
+- The list holds only records the participant may read, read with their
+  own access rights, and the server refuses any other record posted
+  back. A question on contacts does not show a public visitor anyone's
+  contacts.
+- A question can depend on an earlier one: a state question offers only
+  the states of the country chosen above it, and follows it when it
+  changes on the same page.
+- A question can preselect a default answer, or the participant's
+  country or state from their location.
 
 **Table of contents**
 
@@ -43,14 +53,36 @@ page.
 Configuration
 =============
 
-Once installed from the configuration of the questions, in the options,
-you can select the model to apply and also you can add filters.
+On a question of type *Model selection*, in the *Answers* tab:
 
-Since the "Applies to" field points to ``ir.model``, which is only
-readable by users with *Administration / Access Rights*, this module
-grants read-only access to ``ir.model`` to the *Survey / User* group
-(implied by *Survey / Administrator*), so that survey editors can
-configure this question type without being system administrators.
+- **Applies to**: the model to choose a record of, for instance
+  *Country*.
+- **Domain**: which of its records to offer.
+- **Depends on**: an earlier model selection question of the same
+  survey. Only records linked to its answer are offered: a *State*
+  question depending on a *Country* question offers the states of the
+  chosen country. **Linked through** is the field making that link; it
+  is filled in when there is only one. Save the survey before choosing a
+  question added in the same edit.
+- **Default answer**: a record to preselect, for instance *United
+  States*.
+- **Default from the participant's location** (countries and states):
+  preselect the participant's country or state, from their IP address.
+  This needs the MaxMind GeoLite2 City or Country database on the server
+  (the ``geoip_city_db`` and ``geoip_country_db`` options, by default
+  under ``/usr/share/GeoIP/``), and ``proxy_mode`` behind a reverse
+  proxy. Without them, the default answer applies.
+
+A participant sees a record only if they may read it: countries and
+states are readable by everyone, while a question on contacts offers a
+public visitor nothing. At most 2,000 records are offered.
+
+Since the "Applies to" and "Linked through" fields point to ``ir.model``
+and ``ir.model.fields``, which only users with *Administration / Access
+Rights* can read, this module grants read-only access to both to the
+*Survey / User* group (implied by *Survey / Administrator*), so that
+survey editors can configure this question type without being system
+administrators.
 
 Bug Tracker
 ===========
@@ -69,6 +101,7 @@ Authors
 -------
 
 * Tecnativa
+* Ledo Enterprises
 
 Contributors
 ------------
@@ -77,6 +110,10 @@ Contributors
 
   - Eduardo Ezerouali
   - Carlos López
+
+- `Ledo Enterprises <https://ledoweb.com>`__
+
+  - Don Kendall
 
 Maintainers
 -----------

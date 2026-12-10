@@ -11,18 +11,24 @@ registry.category("web_tour.tours").add("test_survey_question_model", {
             run: "click",
         },
         {
-            content: "focus input",
-            trigger: ".choices",
-            run: "click",
+            content: "The default country's states are offered",
+            trigger:
+                ".o_survey_question:has(h2:contains('State')) select:has(option:contains('Madrid'))",
         },
         {
-            content: "wait dropdown list",
-            trigger: ".choices__list--dropdown.is-active",
+            content: "Choose another country",
+            trigger: ".o_survey_question:has(h2:contains('Country')) select",
+            run: "selectByLabel United States",
         },
         {
-            content: "wait dropdown",
-            trigger: ".choices__item--choice[data-value]:not(.choices__placeholder)",
-            run: "click",
+            content: "Its states replace the others",
+            trigger:
+                ".o_survey_question:has(h2:contains('State')) select:has(option:contains('Pennsylvania')):not(:has(option:contains('Madrid')))",
+        },
+        {
+            content: "Choose a state",
+            trigger: ".o_survey_question:has(h2:contains('State')) select:enabled",
+            run: "selectByLabel Pennsylvania",
         },
         {
             content: "Click Submit and finish the survey",

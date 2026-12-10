@@ -375,8 +375,19 @@ ul.auto-toc {
 !! source digest: sha256:895a423bb7c6c739dbaccc62e1a1b147a953be563ac7751d62a7c2e324613a52
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! -->
 <p><a class="reference external image-reference" href="https://odoo-community.org/page/development-status"><img alt="Beta" src="https://img.shields.io/badge/maturity-Beta-yellow.png" /></a> <a class="reference external image-reference" href="http://www.gnu.org/licenses/agpl-3.0-standalone.html"><img alt="License: AGPL-3" src="https://img.shields.io/badge/license-AGPL--3-blue.png" /></a> <a class="reference external image-reference" href="https://github.com/OCA/survey/tree/20.0/survey_question_type_model_selection"><img alt="OCA/survey" src="https://img.shields.io/badge/github-OCA%2Fsurvey-lightgray.png?logo=github" /></a> <a class="reference external image-reference" href="https://translation.odoo-community.org/projects/survey-20-0/survey-20-0-survey_question_type_model_selection"><img alt="Translate me on Weblate" src="https://img.shields.io/badge/weblate-Translate%20me-F47D42.png" /></a> <a class="reference external image-reference" href="https://runboat.odoo-community.org/builds?repo=OCA/survey&amp;target_branch=20.0"><img alt="Try me on Runboat" src="https://img.shields.io/badge/runboat-Try%20me-875A7B.png" /></a></p>
-<p>This module add Model selection field question type for attach on survey
-page.</p>
+<p>This module adds a <em>Model selection</em> question type: the participant
+picks a record of a model from a list, such as their country or state.</p>
+<ul class="simple">
+<li>The list holds only records the participant may read, read with their
+own access rights, and the server refuses any other record posted
+back. A question on contacts does not show a public visitor anyone’s
+contacts.</li>
+<li>A question can depend on an earlier one: a state question offers only
+the states of the country chosen above it, and follows it when it
+changes on the same page.</li>
+<li>A question can preselect a default answer, or the participant’s
+country or state from their location.</li>
+</ul>
 <p><strong>Table of contents</strong></p>
 <div class="contents local topic" id="contents">
 <ul class="simple">
@@ -392,13 +403,35 @@ page.</p>
 </div>
 <div class="section" id="configuration">
 <h2><a class="toc-backref" href="#toc-entry-1">Configuration</a></h2>
-<p>Once installed from the configuration of the questions, in the options,
-you can select the model to apply and also you can add filters.</p>
-<p>Since the “Applies to” field points to <tt class="docutils literal">ir.model</tt>, which is only
-readable by users with <em>Administration / Access Rights</em>, this module
-grants read-only access to <tt class="docutils literal">ir.model</tt> to the <em>Survey / User</em> group
-(implied by <em>Survey / Administrator</em>), so that survey editors can
-configure this question type without being system administrators.</p>
+<p>On a question of type <em>Model selection</em>, in the <em>Answers</em> tab:</p>
+<ul class="simple">
+<li><strong>Applies to</strong>: the model to choose a record of, for instance
+<em>Country</em>.</li>
+<li><strong>Domain</strong>: which of its records to offer.</li>
+<li><strong>Depends on</strong>: an earlier model selection question of the same
+survey. Only records linked to its answer are offered: a <em>State</em>
+question depending on a <em>Country</em> question offers the states of the
+chosen country. <strong>Linked through</strong> is the field making that link; it
+is filled in when there is only one. Save the survey before choosing a
+question added in the same edit.</li>
+<li><strong>Default answer</strong>: a record to preselect, for instance <em>United
+States</em>.</li>
+<li><strong>Default from the participant’s location</strong> (countries and states):
+preselect the participant’s country or state, from their IP address.
+This needs the MaxMind GeoLite2 City or Country database on the server
+(the <tt class="docutils literal">geoip_city_db</tt> and <tt class="docutils literal">geoip_country_db</tt> options, by default
+under <tt class="docutils literal">/usr/share/GeoIP/</tt>), and <tt class="docutils literal">proxy_mode</tt> behind a reverse
+proxy. Without them, the default answer applies.</li>
+</ul>
+<p>A participant sees a record only if they may read it: countries and
+states are readable by everyone, while a question on contacts offers a
+public visitor nothing. At most 2,000 records are offered.</p>
+<p>Since the “Applies to” and “Linked through” fields point to <tt class="docutils literal">ir.model</tt>
+and <tt class="docutils literal">ir.model.fields</tt>, which only users with <em>Administration / Access
+Rights</em> can read, this module grants read-only access to both to the
+<em>Survey / User</em> group (implied by <em>Survey / Administrator</em>), so that
+survey editors can configure this question type without being system
+administrators.</p>
 </div>
 <div class="section" id="bug-tracker">
 <h2><a class="toc-backref" href="#toc-entry-2">Bug Tracker</a></h2>
@@ -414,6 +447,7 @@ If you spotted it first, help us to smash it by providing a detailed and welcome
 <h3><a class="toc-backref" href="#toc-entry-4">Authors</a></h3>
 <ul class="simple">
 <li>Tecnativa</li>
+<li>Ledo Enterprises</li>
 </ul>
 </div>
 <div class="section" id="contributors">
@@ -422,6 +456,10 @@ If you spotted it first, help us to smash it by providing a detailed and welcome
 <li><a class="reference external" href="https://www.tecnativa.com">Tecnativa</a><ul>
 <li>Eduardo Ezerouali</li>
 <li>Carlos López</li>
+</ul>
+</li>
+<li><a class="reference external" href="https://ledoweb.com">Ledo Enterprises</a><ul>
+<li>Don Kendall</li>
 </ul>
 </li>
 </ul>

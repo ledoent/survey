@@ -19,6 +19,27 @@
                         options="{'model': 'question_model_name'}"
                         invisible="not question_model_id"
                     />
+                    <field
+                        name="question_parent_id"
+                        options="{'no_create': True, 'no_open': True}"
+                        invisible="not question_model_id"
+                    />
+                    <field name="question_parent_model_name" invisible="1" />
+                    <field
+                        name="question_parent_field_id"
+                        options="{'no_create': True, 'no_open': True}"
+                        invisible="not question_parent_id"
+                        required="question_parent_id"
+                    />
+                    <field
+                        name="question_default_ref"
+                        options="{'model_field': 'question_model_id', 'no_create': True, 'no_open': True}"
+                        invisible="not question_model_id"
+                    />
+                    <field
+                        name="question_default_from_location"
+                        invisible="question_model_name not in ('res.country', 'res.country.state')"
+                    />
                 </group>
             </xpath>
         </field>
