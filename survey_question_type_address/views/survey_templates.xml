@@ -22,7 +22,7 @@
             class="o_survey_address"
             data-question-type="address"
             t-att-data-question-id="question.id"
-            t-att-data-suggest="'1' if question.address_suggest else None"
+            t-att-data-suggest="address['suggest_min_length']"
         >
             <!-- The box sits inside its label: the survey form expects it there. -->
             <label
@@ -54,6 +54,7 @@
                             data-address-required="1"
                             t-att-autocomplete="address['autocomplete']['country_id']"
                         >
+                            <option t-if="not address['country']" value="" />
                             <option
                                 t-foreach="address['countries']"
                                 t-as="country_option"

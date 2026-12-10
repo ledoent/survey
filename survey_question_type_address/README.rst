@@ -45,8 +45,8 @@ of street, city, state, postal code and country.
 - **Browser autofill.** Every field carries its ``autocomplete`` token,
   so the participant's browser can fill the whole block from a saved
   address in one step. Each address question is its own autofill
-  section, so a bank's or a reference's address is not filled with the
-  participant's own.
+  section: filling one address from the browser leaves the others as
+  they are.
 - **"Same as".** An address can offer "Same as *an earlier address*",
   ticked by default, which hides its fields and copies the earlier
   answer.
@@ -92,9 +92,15 @@ komoot for fair use with no guarantee of service; it often takes a few
 seconds to answer. For speed and volume, or to keep addresses inside
 your own infrastructure, run your own Photon server (see
 `Photon <https://github.com/komoot/photon>`__; country extracts are
-published) and point the parameter at it. Calls are cached and limited
-per participant and per worker, and suggestions fail quietly: if the
-service does not answer, the participant types the address.
+published) and point the parameter at it.
+
+Answers are cached for 24 hours in each Odoo worker, for each database
+and service address. Calls are limited to 30 a minute for each
+participant and 300 a minute for each worker. Anyone can start a new
+answer on a public survey, so there the participant limit is easy to get
+around; the worker limit is what protects the service. Suggestions fail
+quietly: if the service does not answer, the participant types the
+address.
 
 The suggestions show the attribution "© OpenStreetMap contributors",
 which OpenStreetMap's licence (ODbL) requires.
@@ -111,6 +117,17 @@ Usage
 Answers show as formatted addresses in the results, in the printed
 answers and on the answer lines in the backend, where each part is also
 available.
+
+**"Same as".** The box is offered only when there is something to copy:
+the earlier address is already answered, or the participant fills it in
+on the same page. The copy is taken when the page holding it is
+submitted, so going back and changing the earlier address updates the
+copy once its page is submitted again. A copy keeps the copied address
+whole, its country included, even when this question does not ask for a
+country.
+
+**Uninstalling** turns address questions into single-line text
+questions; each answer keeps its address as one line of text.
 
 Bug Tracker
 ===========

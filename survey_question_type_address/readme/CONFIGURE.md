@@ -19,9 +19,14 @@ the Odoo server, to the Photon service at the address in the system parameter
 service; it often takes a few seconds to answer. For speed and volume, or to
 keep addresses inside your own infrastructure, run
 your own Photon server (see [Photon](https://github.com/komoot/photon); country
-extracts are published) and point the parameter at it. Calls are cached and
-limited per participant and per worker, and suggestions fail quietly: if the
-service does not answer, the participant types the address.
+extracts are published) and point the parameter at it.
+
+Answers are cached for 24 hours in each Odoo worker, for each database and
+service address. Calls are limited to 30 a minute for each participant and 300
+a minute for each worker. Anyone can start a new answer on a public survey, so
+there the participant limit is easy to get around; the worker limit is what
+protects the service. Suggestions fail quietly: if the service does not answer,
+the participant types the address.
 
 The suggestions show the attribution "© OpenStreetMap contributors", which
 OpenStreetMap's licence (ODbL) requires.

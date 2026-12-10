@@ -71,6 +71,7 @@ CACHE_SIZE = 512
 CACHE_TTL = 24 * 3600
 CALLS_PER_ANSWER = 30  # a minute, for one participant
 CALLS_PER_WORKER = 300  # a minute, for everyone this worker serves
+ANSWERS_TRACKED = 4096
 _lock = threading.Lock()
 _cache = OrderedDict()
 _calls_by_answer = {}
@@ -78,22 +79,24 @@ _calls = deque()
 
 
 def _call_allowed(key, now):
-    """Count a call to the provider, unless it would exceed a limit."""
+    """Count a call to the provider for answer ``key``, unless over a limit."""
+    since = now - 60
     with _lock:
-        if len(_calls_by_answer) > 4096:
-            for token in [t for t, c in _calls_by_answer.items() if c[-1] <= now - 60]:
-                del _calls_by_answer[token]
-        answer_calls = _calls_by_answer.setdefault(key, deque())
-        for calls, limit in (
-            (answer_calls, CALLS_PER_ANSWER),
-            (_calls, CALLS_PER_WORKER),
-        ):
-            while calls and calls[0] <= now - 60:
+        answer_calls = _calls_by_answer.get(key) or deque()
+        for calls in (_calls, answer_calls):
+            while calls and calls[0] <= since:
                 calls.popleft()
-            if len(calls) >= limit:
-                return False
+        if len(_calls) >= CALLS_PER_WORKER or len(answer_calls) >= CALLS_PER_ANSWER:
+            return False
+        if key not in _calls_by_answer and len(_calls_by_answer) >= ANSWERS_TRACKED:
+            # The worker limit keeps the active ones well under this.
+            for token in [
+                t for t, c in _calls_by_answer.items() if not c or c[-1] <= since
+            ]:
+                del _calls_by_answer[token]
         answer_calls.append(now)
         _calls.append(now)
+        _calls_by_answer[key] = answer_calls
         return True
 
 
@@ -106,7 +109,13 @@ def _words(text):
 class SurveyQuestion(models.Model):
     _inherit = "survey.question"
 
-    question_type = fields.Selection(selection_add=[("address", "Address")])
+    question_type = fields.Selection(
+        selection_add=[("address", "Address")],
+        # Uninstalled, an address question asks for a line of text.
+        ondelete={
+            "address": lambda questions: questions.write({"question_type": "char_box"})
+        },
+    )
     address_country_id = fields.Many2one(
         string="Default country",
         comodel_name="res.country",
@@ -319,6 +328,7 @@ class SurveyQuestion(models.Model):
         value = {
             part: " ".join(str(answer.get(part) or "").split()) for part in TEXT_PARTS
         }
+        same_as = bool(self.address_same_as_id and answer.get("same_as"))
         if self.address_show_country:
             country_id = self._address_int(answer.get("country_id"))
             country = self.env["res.country"].sudo().browse(country_id).exists()
@@ -327,14 +337,14 @@ class SurveyQuestion(models.Model):
         state_id = self._address_int(answer.get("state_id"))
         state = self.env["res.country.state"].sudo().browse(state_id).exists()
         if state and state.country_id != country:
-            raise ValidationError(
-                self.env._("Choose a state or province of the chosen country.")
-            )
-        value.update(
-            state_id=state,
-            country_id=country,
-            same_as=bool(self.address_same_as_id and answer.get("same_as")),
-        )
+            if not same_as:
+                raise ValidationError(
+                    self.env._("Choose a state or province of the chosen country.")
+                )
+            # A copy, of an address in another country: it is checked on the
+            # question it copies, and saved as that answer is.
+            state = state.browse()
+        value.update(state_id=state, country_id=country, same_as=same_as)
         return value
 
     @api.model
@@ -364,6 +374,9 @@ class SurveyQuestion(models.Model):
                     or self.env._("This question requires an answer.")
                 }
             return {}
+        if value["same_as"]:
+            # The address copied is checked on its own question.
+            return {}
         return self._address_errors(value)
 
     def _address_errors(self, value):
@@ -380,13 +393,6 @@ class SurveyQuestion(models.Model):
             if part in layout["required"] and not value[part]
         ]
         if missing:
-            if value["same_as"]:
-                return {
-                    self.id: self.env._(
-                        'Complete "%(question)s" first: this address copies it.',
-                        question=self.address_same_as_id.title,
-                    )
-                }
             return {
                 self.id: self.env._(
                     "Please fill in: %(parts)s", parts=", ".join(missing)
@@ -415,14 +421,13 @@ class SurveyQuestion(models.Model):
             same_as_checked = not answer_lines
         if not self.address_show_country or not country:
             country = self._address_fixed_country()
-        same_as = self.address_same_as_id
-        source_value = None
-        if same_as:
-            source_line = user_input.user_input_line_ids.filtered(
-                lambda line: line.question_id == same_as and not line.skipped
-            )[:1]
-            if source_line:
-                source_value = json.dumps(source_line._address_payload())
+        source_line = user_input.user_input_line_ids.filtered(
+            lambda line: (
+                line.question_id == self.address_same_as_id and not line.skipped
+            )
+        )[:1]
+        same_as = self._address_copyable(user_input, source_line)
+        source_value = source_line and json.dumps(source_line._address_payload())
         section = f"section-q{self.id}"
         if self.address_autofill in ("billing", "shipping"):
             section = f"{section} {self.address_autofill}"
@@ -439,12 +444,33 @@ class SurveyQuestion(models.Model):
             "layout": self._address_layout(country),
             "same_as": same_as,
             "same_as_checked": bool(same_as and same_as_checked),
-            "same_as_value": source_value,
+            "same_as_value": source_value or None,
             "autocomplete": {
                 part: f"{section} {token}" for part, token in AUTOCOMPLETE.items()
             },
             "dom_id": f"o_survey_address_{self.id}",
+            # The page asks for suggestions from this many characters.
+            "suggest_min_length": SUGGEST_MIN_LENGTH if self.address_suggest else None,
         }
+
+    def _address_copyable(self, user_input, source_line):
+        """The address question this one may offer to copy, if any.
+
+        "Same as" is offered when there is something to copy: the address
+        already saved, or one the participant fills in on the same page.
+        """
+        self.ensure_one()
+        source = self.address_same_as_id
+        if not source or source_line:
+            return source
+        drawn = user_input.predefined_question_ids
+        layout = self.survey_id.questions_layout
+        if (not drawn or source in drawn) and (
+            layout == "one_page"
+            or (layout == "page_per_section" and source.page_id == self.page_id)
+        ):
+            return source
+        return source.browse()
 
     # Suggestions
     # ------------------------------------------------------------------
@@ -463,9 +489,9 @@ class SurveyQuestion(models.Model):
         country = (country or self.env["res.country"]).sudo()
         if postcode:
             path = "/structured"
-            params = {"postcode": " ".join(postcode.split())[:20], "limit": 1}
+            params = {"postcode": " ".join(str(postcode).split())[:20], "limit": 1}
         else:
-            query = " ".join((query or "").split())[:200]
+            query = " ".join(str(query or "").split())[:200]
             if len(query) < SUGGEST_MIN_LENGTH:
                 return []
             path = "/api"
@@ -523,7 +549,9 @@ class SurveyQuestion(models.Model):
 
     def _address_provider_features(self, path, params, user_input):
         """The provider's features for a request, from the cache when possible."""
-        key = json.dumps([path, params], sort_keys=True)
+        # Databases on this worker may each have their own provider.
+        url = self._address_provider_url()
+        key = json.dumps([self.env.cr.dbname, url, path, params], sort_keys=True)
         now = time.monotonic()
         with _lock:
             cached = _cache.get(key)
@@ -543,12 +571,16 @@ class SurveyQuestion(models.Model):
         return features
 
     @api.model
-    def _address_provider_request(self, path, params):
-        """GeoJSON features from the Photon instance; None if it did not answer."""
-        url = (
+    def _address_provider_url(self):
+        return (
             self.env["ir.config_parameter"].sudo().get_str(PHOTON_URL_PARAM)
             or PHOTON_URL
         ).rstrip("/")
+
+    @api.model
+    def _address_provider_request(self, path, params):
+        """GeoJSON features from the Photon instance; None if it did not answer."""
+        url = self._address_provider_url()
         try:
             response = requests.get(
                 url + path,

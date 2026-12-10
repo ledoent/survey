@@ -9,8 +9,8 @@ city, state, postal code and country.
   list of the country's states, offered only where the country uses them.
 - **Browser autofill.** Every field carries its `autocomplete` token, so the
   participant's browser can fill the whole block from a saved address in one
-  step. Each address question is its own autofill section, so a bank's or a
-  reference's address is not filled with the participant's own.
+  step. Each address question is its own autofill section: filling one
+  address from the browser leaves the others as they are.
 - **"Same as".** An address can offer "Same as *an earlier address*", ticked by
   default, which hides its fields and copies the earlier answer.
 - **Address suggestions, optional.** Suggestions can be turned on per question.
