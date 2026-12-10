@@ -225,6 +225,18 @@ class SurveyQuestion(models.Model):
             limit=self._model_selection_limit if limit is None else limit,
         )
 
+    def _model_selection_label(self, record):
+        """How a record reads in the list.
+
+        By its bare name when the question depends on another, which already
+        says what it belongs to: "Ontario" rather than "Ontario (CA)".
+        """
+        self.ensure_one()
+        rec_name = record._rec_name
+        if self.question_parent_id and rec_name in record._fields:
+            return record[rec_name]
+        return record.display_name
+
     def _model_selection_check(self, user_input, answer):
         """The record an answer posted for this question names.
 

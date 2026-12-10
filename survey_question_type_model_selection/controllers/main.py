@@ -43,4 +43,7 @@ class SurveyModelSelection(Survey):
             if not parent:
                 raise NotFound()
         records = question._model_selection_records(answer_sudo, parent=parent)
-        return [{"id": record.id, "name": record.display_name} for record in records]
+        return [
+            {"id": record.id, "name": question._model_selection_label(record)}
+            for record in records
+        ]
