@@ -139,8 +139,9 @@ class SurveyUserInput(models.Model):
                         .sudo()
                         .create(
                             {
+                                # No is_company: 20.0 computes it from the
+                                # VAT number and ignores a value given here.
                                 "name": line[f"value_{line.answer_type}"],
-                                "is_company": True,
                             }
                         )
                         .id
