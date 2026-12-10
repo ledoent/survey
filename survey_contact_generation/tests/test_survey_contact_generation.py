@@ -48,7 +48,7 @@ class SurveyContactGenerationCase(SurveyCase, HttpCase):
                             "question_type": "char_box",
                             "constr_mandatory": True,
                             "res_partner_field": self.env.ref(
-                                "base.field_res_partner__company_name"
+                                "base.field_res_partner__parent_name"
                             ).id,
                         }
                     ),

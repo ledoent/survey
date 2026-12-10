@@ -9,7 +9,7 @@ registry.category("web_tour.tours").add("test_survey_contact_generation", {
         },
         {
             content: "Company Name",
-            trigger: "div.js_question-wrapper:contains('Company') input",
+            trigger: "div.o_survey_question:contains('Company') input",
             run: "edit My Company Name",
         },
         {
@@ -19,7 +19,7 @@ registry.category("web_tour.tours").add("test_survey_contact_generation", {
         },
         {
             content: "Name",
-            trigger: "div.js_question-wrapper:contains('Name') input",
+            trigger: "div.o_survey_question:contains('Name') input",
             run: "edit My Name",
         },
         {
@@ -29,7 +29,7 @@ registry.category("web_tour.tours").add("test_survey_contact_generation", {
         },
         {
             content: "Email",
-            trigger: "div.js_question-wrapper:contains('Email') input",
+            trigger: "div.o_survey_question:contains('Email') input",
             run: "edit survey_contact_generation@test.com",
         },
         {
@@ -39,7 +39,7 @@ registry.category("web_tour.tours").add("test_survey_contact_generation", {
         },
         {
             content: "Notes",
-            trigger: "div.js_question-wrapper:contains('Notes') textarea",
+            trigger: "div.o_survey_question:contains('Notes') textarea",
             run: "edit This is a test note",
         },
         {
@@ -49,7 +49,7 @@ registry.category("web_tour.tours").add("test_survey_contact_generation", {
         },
         {
             content: "Color",
-            trigger: "div.js_question-wrapper:contains('Color') input",
+            trigger: "div.o_survey_question:contains('Color') input",
             run: "edit 1",
         },
         {
@@ -60,34 +60,28 @@ registry.category("web_tour.tours").add("test_survey_contact_generation", {
         {
             content: "Country",
             trigger:
-                "div.js_question-wrapper:contains('Country') label:contains('Romania') i.fa-circle-thin",
+                "div.o_survey_question:contains('Country') label:contains('Romania')",
             run: "click",
         },
         {
             content: "Tags",
             trigger:
-                "div.js_question-wrapper:contains('Tags') label:contains('Prospects') i",
+                "div.o_survey_question:contains('Tags') label:contains('Prospects')",
             run: "click",
         },
         {
             content: "Tags",
-            trigger:
-                "div.js_question-wrapper:contains('Tags') label:contains('Vendor') i",
+            trigger: "div.o_survey_question:contains('Tags') label:contains('Vendor')",
             run: "click",
         },
         {
             content: "Click Submit",
-            trigger: "button.btn:contains('Submit')",
-            run: "click",
-        },
-        {
-            content: "Modal",
-            trigger: "footer:contains('Submit') button.btn-primary",
+            trigger: 'button[value="finish"]',
             run: "click",
         },
         {
             content: "Thank you",
-            trigger: "h1:contains('Thank you!')",
+            trigger: "p:contains('Thank you!')",
         },
     ],
 });

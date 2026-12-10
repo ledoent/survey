@@ -50,8 +50,12 @@ class SurveyQuestion(models.Model):
             domain = [
                 ("model", "=", "res.partner"),
                 ("ttype", "in", allowed_types),
+                "|",
+                "&",
                 ("store", "=", True),
                 ("readonly", "=", False),
+                # Not stored, but answering it creates the parent company
+                ("name", "=", "parent_name"),
             ]
             record.allowed_partner_field_domain = domain
 

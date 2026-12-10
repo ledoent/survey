@@ -100,7 +100,7 @@ class SurveyUserInput(models.Model):
             lambda x: (
                 x.answer_type not in {"suggestion"}
                 and x.question_id.res_partner_field.name
-                not in {"comment", "company_name"}
+                not in {"comment", "parent_name"}
             )
         )
         vals = {
@@ -127,16 +127,20 @@ class SurveyUserInput(models.Model):
                     else line[f"value_{line.answer_type}"]
                 )
                 vals["comment"] += f"\n{line.question_id.title}: {value}"
-            # Create the parent company
-            elif field_name == "company_name" and self.survey_id.create_parent_contact:
-                if line[f"value_{line.answer_type}"]:
+            # Create the parent company. The parent name can't be written
+            # to the contact, so without a parent to create it is dropped.
+            elif field_name == "parent_name":
+                if (
+                    self.survey_id.create_parent_contact
+                    and line[f"value_{line.answer_type}"]
+                ):
                     vals["parent_id"] = (
                         self.env["res.partner"]
                         .sudo()
                         .create(
                             {
                                 "name": line[f"value_{line.answer_type}"],
-                                "company_type": "company",
+                                "is_company": True,
                             }
                         )
                         .id

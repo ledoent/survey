@@ -14,7 +14,7 @@
         <field name="title">Company name</field>
         <field name="question_type">char_box</field>
         <field name="constr_mandatory" eval="True" />
-        <field name="res_partner_field" ref="base.field_res_partner__company_name" />
+        <field name="res_partner_field" ref="base.field_res_partner__parent_name" />
     </record>
     <record id="survey_contact_q0" model="survey.question">
         <field name="survey_id" ref="survey_contact_creation" />

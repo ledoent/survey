@@ -10,6 +10,6 @@ class SurveySurvey(models.Model):
         help="Generate contacts for anonymous survey users",
     )
     create_parent_contact = fields.Boolean(
-        help="Set the company_name in a question and a parent contact will be "
+        help="Link a question to the Parent name field and a parent contact will be "
         "created to hold the generated one",
     )
