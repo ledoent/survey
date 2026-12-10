@@ -3,6 +3,7 @@
 */
 import {registry} from "@web/core/registry";
 
+const COMPANY = ".o_survey_question:has(h2:contains('Company name'))";
 const BILLING = ".o_survey_question:has(h2:contains('Billing address'))";
 const REGISTERED = ".o_survey_question:has(h2:contains('Registered address'))";
 
@@ -12,6 +13,33 @@ registry.category("web_tour.tours").add("test_survey_address", {
         {
             trigger: 'button[value="start"]:not(.disabled)',
             run: "click",
+        },
+        {
+            content: "Submit with nothing filled in",
+            trigger: 'button[value="finish"]',
+            run: "click",
+        },
+        {
+            content: "The survey's errors and the address's show together",
+            trigger: `${COMPANY} .o_survey_question_error:contains(requires an answer)`,
+        },
+        {
+            trigger: `${BILLING} .o_survey_question_error:contains(requires an answer)`,
+        },
+        {
+            trigger: `${COMPANY} input`,
+            run: "edit Acme Tools",
+        },
+        {
+            content: "Submit again: the address alone is at fault",
+            trigger: 'button[value="finish"]',
+            run: "click",
+        },
+        {
+            trigger: `${COMPANY}:not(:has(.o_survey_question_error span))`,
+        },
+        {
+            trigger: `${BILLING} .o_survey_question_error:contains(requires an answer)`,
         },
         {
             content: "Type the start of the street",

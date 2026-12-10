@@ -10,10 +10,19 @@ import {rpc} from "@web/core/network/rpc";
 
 const ADDRESS = '.o_survey_address[data-question-type="address"]';
 const ANSWER_PARTS = ["street", "street2", "city", "zip", "state_id"];
-const MIN_QUERY = 3;
 
 function partEl(blockEl, part) {
     return blockEl.querySelector(`[data-address-part="${part}"]`);
+}
+
+/**
+ * A typed value as the server reads it: spaces collapsed, trimmed.
+ *
+ * @param {HTMLInputElement|HTMLSelectElement} el
+ * @returns {String}
+ */
+function clean(el) {
+    return el.value.replace(/\s+/g, " ").trim();
 }
 
 /**
@@ -45,7 +54,7 @@ function readAddress(blockEl) {
     const value = {};
     for (const part of [...ANSWER_PARTS, "country_id"]) {
         const el = partEl(blockEl, part);
-        value[part] = isAsked(el) ? el.value.trim() : "";
+        value[part] = isAsked(el) ? clean(el) : "";
     }
     return value;
 }
@@ -86,7 +95,7 @@ function addressAnswer(formEl, blockEl) {
 function partsError(blockEl) {
     const missing = [];
     for (const el of blockEl.querySelectorAll("[data-address-required]")) {
-        if (isAsked(el) && !el.value.trim()) {
+        if (isAsked(el) && !clean(el)) {
             el.classList.add("is-invalid");
             missing.push(labelOf(blockEl, el));
         }
@@ -96,11 +105,7 @@ function partsError(blockEl) {
     }
     const zipEl = partEl(blockEl, "zip");
     const pattern = isAsked(zipEl) && zipEl.dataset.addressPattern;
-    if (
-        pattern &&
-        zipEl.value.trim() &&
-        !new RegExp(pattern).test(zipEl.value.trim())
-    ) {
+    if (pattern && clean(zipEl) && !new RegExp(pattern).test(clean(zipEl))) {
         zipEl.classList.add("is-invalid");
         return _t("%s is not valid.", labelOf(blockEl, zipEl));
     }
@@ -140,7 +145,34 @@ function addressError(formEl, blockEl, questionEl) {
 
 patch(SurveyForm.prototype, {
     validateForm(formEl) {
-        const valid = super.validateForm(...arguments);
+        this.addressErrors = this.addressFormErrors(formEl);
+        try {
+            const valid = super.validateForm(...arguments);
+            if (valid && Object.keys(this.addressErrors).length) {
+                this.showErrors({});
+                return false;
+            }
+            return valid;
+        } finally {
+            this.addressErrors = {};
+        }
+    },
+
+    /**
+     * Show the addresses' errors with the survey's own, so that the page
+     * shows them all at once and scrolls to the first.
+     *
+     * @param {Object} errors
+     */
+    showErrors(errors) {
+        return super.showErrors({...errors, ...this.addressErrors});
+    },
+
+    /**
+     * @param {HTMLElement} formEl
+     * @returns {Object} the error of each address question at fault, by id
+     */
+    addressFormErrors(formEl) {
         const inactiveIds = this.options.sessionInProgress
             ? []
             : this.getInactiveConditionalQuestionIds();
@@ -158,11 +190,7 @@ patch(SurveyForm.prototype, {
                 errors[questionEl.id] = error;
             }
         }
-        if (Object.keys(errors).length) {
-            this.showErrors(errors);
-            return false;
-        }
-        return valid;
+        return errors;
     },
 
     prepareSubmitValues(formData, params) {
@@ -183,7 +211,10 @@ export class SurveyAddress extends Interaction {
     static selector = ADDRESS;
     dynamicContent = {
         "[data-address-same-as]": {"t-on-change": this.onSameAsChange},
-        "[data-address-add-street2]": {"t-on-click": this.onAddStreet2},
+        "[data-address-add-street2]": {
+            "t-on-click": this.onAddStreet2,
+            "t-on-keydown": this.onControlKeydown,
+        },
         '[data-address-part="country_id"]': {"t-on-change": this.onCountryChange},
         '[data-address-part="zip"]': {"t-on-change": this.onZipChange},
         '[data-address-part="street"]': {
@@ -195,13 +226,15 @@ export class SurveyAddress extends Interaction {
             "t-on-mousedown": this.onListMousedown,
         },
         "input, select": {"t-on-input": this.onPartInput},
-        select: {"t-on-keydown": this.onSelectKeydown},
+        select: {"t-on-keydown": this.onControlKeydown},
     };
 
     setup() {
         this.formEl = this.el.closest("form.o_survey-fill-form");
         this.questionId = parseInt(this.el.dataset.questionId, 10);
-        this.suggest = Boolean(this.el.dataset.suggest && this.formEl);
+        // Suggestions are asked for from this many characters typed.
+        this.minQuery = parseInt(this.el.dataset.suggest, 10) || 0;
+        this.suggest = Boolean(this.minQuery && this.formEl);
         this.streetEl = partEl(this.el, "street");
         this.listEl = this.el.querySelector(".o_survey_address_suggestions");
         this.statusEl = this.el.querySelector("[data-address-status]");
@@ -253,13 +286,20 @@ export class SurveyAddress extends Interaction {
     }
 
     /**
-     * Keep the survey's keyboard navigation (Enter or an arrow to change page)
-     * away from a focused list.
+     * Keep the survey's keyboard navigation (Enter, or an arrow, to change
+     * page) away from a focused list or button; Ctrl+Enter still submits.
      *
      * @param {KeyboardEvent} ev
      */
-    onSelectKeydown(ev) {
-        if (["Enter", "ArrowLeft", "ArrowRight"].includes(ev.key)) {
+    onControlKeydown(ev) {
+        const keys =
+            ev.currentTarget.tagName === "SELECT"
+                ? ["Enter", "ArrowLeft", "ArrowRight"]
+                : ["Enter"];
+        if (
+            keys.includes(ev.key) &&
+            !(ev.key === "Enter" && (ev.ctrlKey || ev.metaKey))
+        ) {
             ev.stopPropagation();
         }
     }
@@ -322,16 +362,17 @@ export class SurveyAddress extends Interaction {
     async onZipChange() {
         const zipEl = partEl(this.el, "zip");
         const cityEl = partEl(this.el, "city");
-        const postcode = zipEl.value.trim();
+        const postcode = clean(zipEl);
         const pattern = zipEl.dataset.addressPattern;
         if (
             !this.suggest ||
             !postcode ||
-            cityEl.value.trim() ||
+            clean(cityEl) ||
             (pattern && !new RegExp(pattern).test(postcode))
         ) {
             return;
         }
+        const countryId = this.countryId();
         let results = [];
         try {
             results = await this.callRoute("suggest", {postcode});
@@ -339,7 +380,13 @@ export class SurveyAddress extends Interaction {
             return;
         }
         const [found] = results;
-        if (!found || cityEl.value.trim() || zipEl.value.trim() !== postcode) {
+        // The participant may have moved on while the reply was on its way.
+        if (
+            !found ||
+            clean(cityEl) ||
+            clean(zipEl) !== postcode ||
+            this.countryId() !== countryId
+        ) {
             return;
         }
         cityEl.value = found.city;
@@ -364,8 +411,7 @@ export class SurveyAddress extends Interaction {
         if (!this.suggest) {
             return;
         }
-        if (this.streetEl.value.trim().length < MIN_QUERY) {
-            this.suggestRequest++;
+        if (clean(this.streetEl).length < this.minQuery) {
             this.closeList();
             return;
         }
@@ -373,8 +419,8 @@ export class SurveyAddress extends Interaction {
     }
 
     async fetchSuggestions() {
-        const query = this.streetEl.value.trim();
-        if (query.length < MIN_QUERY) {
+        const query = clean(this.streetEl);
+        if (query.length < this.minQuery) {
             return;
         }
         const request = ++this.suggestRequest;
@@ -444,10 +490,15 @@ export class SurveyAddress extends Interaction {
             : "";
     }
 
+    /**
+     * Close the list, dropping any search typed for it that has not answered.
+     */
     closeList() {
         if (!this.listEl) {
             return;
         }
+        this.suggestRequest++;
+        this.fetchSuggestionsSoon.cancel();
         this.suggestions = [];
         this.activeIndex = -1;
         this.listEl.classList.add("d-none");
@@ -531,10 +582,16 @@ export class SurveyAddress extends Interaction {
             result.country_id &&
             String(result.country_id) !== countryEl.value
         ) {
+            const previousCountry = countryEl.value;
             countryEl.value = String(result.country_id);
             const request = ++this.countryRequest;
-            const layout = await this.callRoute("country", {});
+            const layout = await this.callRoute("country", {}).catch(() => null);
             if (request !== this.countryRequest) {
+                return;
+            }
+            if (!layout) {
+                // Not filled in: the participant can still type the address.
+                countryEl.value = previousCountry;
                 return;
             }
             this.applyLayout(layout);

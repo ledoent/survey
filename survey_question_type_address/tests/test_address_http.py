@@ -31,6 +31,14 @@ class TestAddressHttp(BaseCommon, HttpCase):
                 "access_token": "5b1c6a52-2c4c-4c5a-9e44-address00001",
             }
         )
+        cls.company = cls.env["survey.question"].create(
+            {
+                "survey_id": cls.survey.id,
+                "title": "Company name",
+                "question_type": "char_box",
+                "constr_mandatory": True,
+            }
+        )
         cls.billing = cls.env["survey.question"].create(
             {
                 "survey_id": cls.survey.id,
@@ -62,14 +70,16 @@ class TestAddressHttp(BaseCommon, HttpCase):
         )
 
     def test_tour(self):
-        """Pick a suggestion, keep "Same as", submit: both addresses are saved."""
+        """Submit too soon, then pick a suggestion, keep "Same as", submit: both
+        addresses are saved."""
         with self._provider():
             self.start_tour(
                 f"/survey/start/{self.survey.access_token}", "test_survey_address"
             )
         answer = self.survey.user_input_ids
         self.assertEqual(answer.state, "done")
-        billing, registered = answer.user_input_line_ids.sorted("question_sequence")
+        lines = answer.user_input_line_ids.grouped("question_id")
+        billing, registered = lines[self.billing], lines[self.registered]
         self.assertEqual(
             billing.value_address,
             "100 Market Street, Harrisburg PA 17101, United States",

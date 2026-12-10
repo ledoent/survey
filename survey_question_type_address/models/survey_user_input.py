@@ -19,7 +19,8 @@ class SurveyUserInput(models.Model):
             raise UserError(self.env._("This answer cannot be overwritten."))
         value = question._address_parse(answer)
         if value["same_as"]:
-            # Questions are saved in order, so the address copied is saved.
+            # Questions are saved in order, so the address copied is saved. A
+            # copy is that address as it is now, or nothing.
             source = self.env["survey.user_input.line"].search(
                 [
                     ("user_input_id", "=", self.id),
@@ -28,8 +29,11 @@ class SurveyUserInput(models.Model):
                 ],
                 limit=1,
             )
-            if source:
-                value = source._address_value() | {"same_as": True}
+            value = (
+                source._address_value() | {"same_as": True}
+                if source
+                else question._address_parse({})
+            )
         vals = self._address_line_values(question, value)
         if old_answers:
             old_answers.write(vals)

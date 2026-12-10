@@ -388,8 +388,8 @@ only where the country uses them.</li>
 <li><strong>Browser autofill.</strong> Every field carries its <tt class="docutils literal">autocomplete</tt> token,
 so the participant’s browser can fill the whole block from a saved
 address in one step. Each address question is its own autofill
-section, so a bank’s or a reference’s address is not filled with the
-participant’s own.</li>
+section: filling one address from the browser leaves the others as
+they are.</li>
 <li><strong>“Same as”.</strong> An address can offer “Same as <em>an earlier address</em>”,
 ticked by default, which hides its fields and copies the earlier
 answer.</li>
@@ -443,9 +443,14 @@ komoot for fair use with no guarantee of service; it often takes a few
 seconds to answer. For speed and volume, or to keep addresses inside
 your own infrastructure, run your own Photon server (see
 <a class="reference external" href="https://github.com/komoot/photon">Photon</a>; country extracts are
-published) and point the parameter at it. Calls are cached and limited
-per participant and per worker, and suggestions fail quietly: if the
-service does not answer, the participant types the address.</p>
+published) and point the parameter at it.</p>
+<p>Answers are cached for 24 hours in each Odoo worker, for each database
+and service address. Calls are limited to 30 a minute for each
+participant and 300 a minute for each worker. Anyone can start a new
+answer on a public survey, so there the participant limit is easy to get
+around; the worker limit is what protects the service. Suggestions fail
+quietly: if the service does not answer, the participant types the
+address.</p>
 <p>The suggestions show the attribution “© OpenStreetMap contributors”,
 which OpenStreetMap’s licence (ODbL) requires.</p>
 </div>
@@ -461,6 +466,15 @@ then the city, state and postal code on one row.</li>
 <p>Answers show as formatted addresses in the results, in the printed
 answers and on the answer lines in the backend, where each part is also
 available.</p>
+<p><strong>“Same as”.</strong> The box is offered only when there is something to copy:
+the earlier address is already answered, or the participant fills it in
+on the same page. The copy is taken when the page holding it is
+submitted, so going back and changing the earlier address updates the
+copy once its page is submitted again. A copy keeps the copied address
+whole, its country included, even when this question does not ask for a
+country.</p>
+<p><strong>Uninstalling</strong> turns address questions into single-line text
+questions; each answer keeps its address as one line of text.</p>
 </div>
 <div class="section" id="bug-tracker">
 <h2><a class="toc-backref" href="#toc-entry-3">Bug Tracker</a></h2>

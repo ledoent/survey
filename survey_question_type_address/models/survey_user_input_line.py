@@ -6,12 +6,23 @@ from odoo import api, fields, models
 
 from .survey_question import DEFAULT_ADDRESS_FORMAT
 
+ADDRESS_PART_FIELDS = (
+    "value_address_street",
+    "value_address_street2",
+    "value_address_city",
+    "value_address_zip",
+    "value_address_state_id",
+    "value_address_country_id",
+)
+
 
 class SurveyUserInputLine(models.Model):
     _inherit = "survey.user_input.line"
 
     answer_type = fields.Selection(
-        selection_add=[("address", "Address")], ondelete={"address": "cascade"}
+        selection_add=[("address", "Address")],
+        # Uninstalled, an address answer is kept as its line of text.
+        ondelete={"address": lambda lines: lines._address_to_text()},
     )
     value_address = fields.Char(
         string="Address answer",
@@ -35,15 +46,7 @@ class SurveyUserInputLine(models.Model):
         help="The participant ticked “Same as …”: the address is a copy.",
     )
 
-    @api.depends(
-        "answer_type",
-        "value_address_street",
-        "value_address_street2",
-        "value_address_city",
-        "value_address_zip",
-        "value_address_state_id",
-        "value_address_country_id",
-    )
+    @api.depends("answer_type", *ADDRESS_PART_FIELDS)
     def _compute_value_address(self):
         for line in self:
             line.value_address = (
@@ -80,8 +83,12 @@ class SurveyUserInputLine(models.Model):
             "country_id": value["country_id"].id,
         }
 
-    def _address_lines(self):
-        """The address, line by line, in its country's format."""
+    def _address_lines(self, without_country=False):
+        """The address, line by line, in its country's format.
+
+        :param without_country: leave the country's name out, as for an
+            address in the country the form is filled in.
+        """
         self.ensure_one()
         country = self.value_address_country_id
         state = self.value_address_state_id
@@ -93,12 +100,18 @@ class SurveyUserInputLine(models.Model):
             zip=self.value_address_zip or "",
             state_code=state.code or "",
             state_name=state.name or "",
-            country_code=country.code or "",
-            country_name=country.name or "",
+            country_code="" if without_country else country.code or "",
+            country_name="" if without_country else country.name or "",
         )
         text = (country.address_format or DEFAULT_ADDRESS_FORMAT) % values
         lines = (" ".join(line.split()).strip(" ,") for line in text.split("\n"))
         return [line for line in lines if line]
+
+    def _address_to_text(self):
+        for line in self:
+            line.write(
+                {"answer_type": "char_box", "value_char_box": line.value_address}
+            )
 
     def _get_answer_value(self):
         if self.answer_type == "address":
@@ -107,9 +120,12 @@ class SurveyUserInputLine(models.Model):
 
     def _get_answer_matching_domain(self):
         if self.answer_type == "address":
+            # Part by part: the line of text is in the language it was saved in.
             return [
-                "&",
                 ("question_id", "=", self.question_id.id),
-                ("value_address", "=", self.value_address),
+                *(
+                    (name, "=", self[name].id if name.endswith("_id") else self[name])
+                    for name in ADDRESS_PART_FIELDS
+                ),
             ]
         return super()._get_answer_matching_domain()

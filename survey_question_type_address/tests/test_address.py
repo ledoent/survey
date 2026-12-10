@@ -215,6 +215,8 @@ class TestAddressQuestion(TransactionCase):
         self.assertFalse(line.value_address)
 
     def test_same_as_copies(self):
+        self._save(self.registered, {"same_as": True, "city": "Elsewhere"})
+        self.assertTrue(self._line(self.registered).skipped, "Nothing to copy")
         self._save(self.billing, self.harrisburg)
         # The page also posts the copied parts; the saved answer is what counts.
         self._save(self.registered, {"same_as": True, "city": "Elsewhere"})
@@ -224,6 +226,38 @@ class TestAddressQuestion(TransactionCase):
         self._save(self.registered, self.harrisburg | {"city": "Pittsburgh"})
         self.assertFalse(line.value_address_same_as)
         self.assertEqual(line.value_address_city, "Pittsburgh")
+
+    def test_same_as_keeps_the_copied_address(self):
+        """A copy through another copy, into a question that does not ask for
+        the country, keeps the address whole: there the participant could not
+        correct it."""
+        self.bank.address_same_as_id = self.registered
+        toronto = {
+            "street": "1 Front Street West",
+            "city": "Toronto",
+            "state_id": self.ontario.id,
+            "zip": "M5J 2X5",
+            "country_id": self.ca.id,
+        }
+        self.assertEqual(self.bank.validate_question(toronto | {"same_as": True}), {})
+        self.assertIn(
+            self.bank.id,
+            self.bank.validate_question(toronto),
+            "Typed in, the state must be of the question's country",
+        )
+        self._save(self.billing, toronto)
+        self._save(self.registered, toronto | {"same_as": True})
+        self._save(self.bank, toronto | {"same_as": True})
+        self.assertRecordValues(
+            self._line(self.bank),
+            [
+                {
+                    "value_address_same_as": True,
+                    "value_address_state_id": self.ontario.id,
+                    "value_address_country_id": self.ca.id,
+                }
+            ],
+        )
 
     def test_hidden_country(self):
         self._save(self.bank, self.harrisburg | {"country_id": self.ca.id})
@@ -280,6 +314,40 @@ class TestAddressQuestion(TransactionCase):
             f"section-q{self.registered.id} address-line1",
             "Another address keeps to its own section",
         )
+
+    def test_same_as_offered_with_something_to_copy(self):
+        registered = self._as_public(self.registered)
+
+        def offered():
+            values = registered._address_render_values(
+                self.answer, self._line(self.registered)
+            )
+            return bool(values["same_as"])
+
+        self.assertTrue(offered(), "Billing is on the same page")
+        self.answer.predefined_question_ids = self.registered | self.bank
+        self.assertFalse(offered(), "Billing was not drawn for this participant")
+        self.answer.predefined_question_ids = self.survey.question_ids
+        self.survey.questions_layout = "page_per_section"
+        first, second = self.env["survey.question"].create(
+            [
+                {"survey_id": self.survey.id, "title": title, "is_page": True}
+                for title in ("Your company", "Its registration")
+            ]
+        )
+
+        def order(*questions):
+            for sequence, question in enumerate(questions):
+                question.sequence = sequence
+
+        order(first, self.billing, self.registered, second, self.bank)
+        self.assertTrue(offered(), "Billing is in the same section")
+        order(first, self.billing, second, self.registered, self.bank)
+        self.assertFalse(offered(), "Billing is in an earlier section, unanswered")
+        self._save(self.billing, {})
+        self.assertFalse(offered(), "Billing was skipped")
+        self._save(self.billing, self.harrisburg)
+        self.assertTrue(offered(), "Billing was answered")
 
     def test_country_from_location(self):
         self.billing.address_country_from_location = True
@@ -482,7 +550,10 @@ class TestAddressQuestion(TransactionCase):
         )
         with provider:
             (result,) = self._as_public(self.billing)._address_suggest(
-                self.answer, postcode="15222", country=self.us
+                # as a number: the page posts what it likes
+                self.answer,
+                postcode=15222,
+                country=self.us,
             )
         self.assertEqual(calls[0][0], "/structured")
         self.assertEqual(calls[0][1]["postcode"], "15222")
@@ -496,6 +567,11 @@ class TestAddressQuestion(TransactionCase):
             billing._address_suggest(self.answer, query="100 Market", country=self.us)
             billing._address_suggest(self.answer, query="100  Market", country=self.us)
             self.assertEqual(len(calls), 1, "The same search is answered once")
+            self.env["ir.config_parameter"].set_str(
+                survey_question.PHOTON_URL_PARAM, "https://photon.example.com"
+            )
+            billing._address_suggest(self.answer, query="100 Market", country=self.us)
+            self.assertEqual(len(calls), 2, "Another service is asked again")
             for n in range(survey_question.CALLS_PER_ANSWER + 5):
                 billing._address_suggest(
                     self.answer, query=f"{n} Market", country=self.us
@@ -504,6 +580,23 @@ class TestAddressQuestion(TransactionCase):
             len(calls),
             survey_question.CALLS_PER_ANSWER,
             "One participant cannot call the provider without limit",
+        )
+
+    def test_worker_limit(self):
+        allowed = survey_question._call_allowed
+        tracked = survey_question._calls_by_answer
+        self.assertTrue(allowed("early", 0))
+        # Twenty participants, each under their own limit, fill the worker's.
+        for n in range(survey_question.CALLS_PER_WORKER):
+            self.assertTrue(allowed(f"busy-{n % 20}", 61))
+        self.assertFalse(allowed("early", 61), "The worker's limit holds for all")
+        self.assertFalse(allowed("newcomer", 61))
+        self.assertNotIn("newcomer", tracked, "A refused call is not counted")
+        self.assertTrue(allowed("newcomer", 122), "A minute later, calls resume")
+        with patch.object(survey_question, "ANSWERS_TRACKED", 5):
+            self.assertTrue(allowed("fresh", 200))
+        self.assertEqual(
+            set(tracked), {"fresh"}, "Participants quiet for a minute are forgotten"
         )
 
     def test_provider_unavailable(self):
@@ -536,9 +629,39 @@ class TestAddressQuestion(TransactionCase):
             answers[0][1], "100 Market Street, Harrisburg PA 17101, United States"
         )
         line = self._line(self.billing)
+        others = []
+        for address in (self.harrisburg, self.harrisburg | {"street2": "Suite 4"}):
+            answer = self._as_public(self.survey._create_answer(user=self.public_user))
+            answer._save_lines(self._as_public(self.billing), address)
+            others.append(answer.user_input_line_ids)
+        # The first saved in French: its line of text names the country so.
+        self.env.cr.execute(
+            "UPDATE survey_user_input_line SET value_address = %s WHERE id = %s",
+            ["100 Market Street, Harrisburg PA 17101, États-Unis", others[0].id],
+        )
+        others[0].invalidate_recordset(["value_address"])
         self.assertEqual(
             self.env["survey.user_input.line"].search(
                 line._get_answer_matching_domain()
             ),
-            line,
+            line | others[0],
+            "Filtering on an address finds the same address, part for part",
         )
+
+    def test_uninstall_keeps_the_answers_as_text(self):
+        self._save(self.billing, self.harrisburg)
+        line = self._line(self.billing)
+        line._fields["answer_type"].ondelete["address"](line)
+        self.assertRecordValues(
+            line,
+            [
+                {
+                    "answer_type": "char_box",
+                    "value_char_box": "100 Market Street, Harrisburg PA 17101, "
+                    "United States",
+                }
+            ],
+        )
+        questions = self.survey.question_ids
+        questions._fields["question_type"].ondelete["address"](questions)
+        self.assertEqual(set(questions.mapped("question_type")), {"char_box"})
