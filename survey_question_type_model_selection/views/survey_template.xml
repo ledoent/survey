@@ -28,7 +28,7 @@
                     t-as="record"
                     t-att-value="record.id"
                     t-att-selected="record.id == model_values['selected_id'] or None"
-                    t-out="record.display_name"
+                    t-out="question._model_selection_label(record)"
                 />
             </select>
         </div>

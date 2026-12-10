@@ -173,6 +173,11 @@ class TestModelSelection(TransactionCase):
             select.xpath("option[@selected]/@value"), [str(self.ontario.id)]
         )
         self.assertEqual(
+            select.xpath("option[@selected]/text()"),
+            ["Ontario"],
+            "The country is already chosen above: no (CA)",
+        )
+        self.assertEqual(
             len(select.xpath("option")) - 1,
             self.env["res.country.state"].search_count(
                 [("country_id", "=", self.ca.id)]
