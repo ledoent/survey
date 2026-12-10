@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <template id="survey_page_print" inherit_id="survey.survey_page_print">
+        <xpath expr="//t[@t-call='survey.question_matrix']" position="after">
+            <t t-if="question.question_type == 'address'">
+                <div
+                    t-if="answer_line and not answer_line.skipped"
+                    class="o_survey_address_answer"
+                >
+                    <div
+                        t-if="answer_line.value_address_same_as and question.address_same_as_id"
+                        class="text-muted small mb-1"
+                    >
+                        Same as <t t-out="question.address_same_as_id.title" />
+                    </div>
+                    <address class="mb-0">
+                        <t t-foreach="answer_line._address_lines()" t-as="address_line">
+                            <t t-out="address_line" />
+                            <br t-if="not address_line_last" />
+                        </t>
+                    </address>
+                </div>
+                <t
+                    t-elif="not answer_lines"
+                    t-call="survey_question_type_address.question_address"
+                />
+            </t>
+        </xpath>
+    </template>
+</odoo>

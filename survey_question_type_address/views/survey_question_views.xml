@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="survey_question_form" model="ir.ui.view">
+        <field name="name">survey.question.form.inherit.address</field>
+        <field name="model">survey.question</field>
+        <field name="inherit_id" ref="survey.survey_question_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='answers']" position="inside">
+                <group invisible="question_type != 'address'">
+                    <group string="Country">
+                        <field
+                            name="address_country_id"
+                            options="{'no_create': True, 'no_open': True}"
+                            required="question_type == 'address' and not address_show_country"
+                        />
+                        <field name="address_show_country" />
+                        <field
+                            name="address_country_from_location"
+                            invisible="not address_show_country"
+                        />
+                    </group>
+                    <group string="Filling in">
+                        <field
+                            name="address_same_as_id"
+                            options="{'no_create': True, 'no_open': True}"
+                        />
+                        <field name="address_autofill" />
+                        <field name="address_suggest" />
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

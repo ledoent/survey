@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <template
+        id="survey_page_statistics_question"
+        inherit_id="survey.survey_page_statistics_question"
+    >
+        <!-- An address has no chart or stats: only the list of answers. -->
+        <xpath expr="//div[@role='tablist']" position="attributes">
+            <attribute
+                name="t-if"
+            >question.question_type not in ['text_box', 'char_box', 'address'] and question_answered</attribute>
+        </xpath>
+        <xpath expr="//t[@t-call='survey.question_result_text']" position="attributes">
+            <attribute
+                name="t-elif"
+            >question.question_type in ['text_box', 'char_box', 'address']</attribute>
+        </xpath>
+    </template>
+</odoo>
