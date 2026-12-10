@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <template id="question_container" inherit_id="survey.question_container">
+        <xpath expr="//t[@t-call='survey.question_matrix']" position="after">
+            <t
+                t-if="question.question_type == 'address'"
+                t-call="survey_question_type_address.question_address"
+            />
+        </xpath>
+    </template>
+
+    <template id="question_address" name="Question: address">
+        <t
+            t-set="address"
+            t-value="question._address_render_values(answer, answer_lines)"
+        />
+        <t t-set="layout" t-value="address['layout']" />
+        <t t-set="labels" t-value="layout['labels']" />
+        <t t-set="dom_id" t-value="address['dom_id']" />
+        <div
+            t-att-id="dom_id"
+            class="o_survey_address"
+            data-question-type="address"
+            t-att-data-question-id="question.id"
+            t-att-data-suggest="address['suggest_min_length']"
+        >
+            <!-- The box sits inside its label: the survey form expects it there. -->
+            <label
+                t-if="address['same_as']"
+                class="o_survey_address_same_as form-check d-inline-block mb-2"
+            >
+                <input
+                    type="checkbox"
+                    class="form-check-input"
+                    data-address-same-as=""
+                    t-att-checked="address['same_as_checked'] or None"
+                    t-att-data-source-question="address['same_as'].id"
+                    t-att-data-source-value="address['same_as_value']"
+                    t-att-data-source-title="address['same_as'].title"
+                />
+                <span class="form-check-label">
+                    Same as <t t-out="address['same_as'].title" />
+                </span>
+            </label>
+            <div
+                t-attf-class="o_survey_address_fields row g-2 #{'d-none' if address['same_as_checked'] else ''}"
+            >
+                <div t-if="address['countries']" class="col-12">
+                    <div class="form-floating">
+                        <select
+                            t-att-id="'%s_country_id' % dom_id"
+                            class="form-select"
+                            data-address-part="country_id"
+                            data-address-required="1"
+                            t-att-autocomplete="address['autocomplete']['country_id']"
+                        >
+                            <option t-if="not address['country']" value="" />
+                            <option
+                                t-foreach="address['countries']"
+                                t-as="country_option"
+                                t-att-value="country_option.id"
+                                t-att-selected="country_option == address['country'] or None"
+                                t-out="country_option.name"
+                            />
+                        </select>
+                        <label
+                            t-att-for="'%s_country_id' % dom_id"
+                            t-out="labels['country_id']"
+                        />
+                    </div>
+                </div>
+                <div class="col-12 o_survey_address_street position-relative">
+                    <div class="form-floating">
+                        <input
+                            t-att-id="'%s_street' % dom_id"
+                            class="form-control"
+                            type="text"
+                            placeholder=" "
+                            data-address-part="street"
+                            data-address-required="1"
+                            t-att-value="address['value']['street'] or None"
+                            t-att-autocomplete="address['autocomplete']['street']"
+                            t-att-role="'combobox' if question.address_suggest else None"
+                            t-att-aria-autocomplete="'list' if question.address_suggest else None"
+                            t-att-aria-expanded="'false' if question.address_suggest else None"
+                            t-att-aria-controls="'%s_suggestions' % dom_id if question.address_suggest else None"
+                        />
+                        <label
+                            t-att-for="'%s_street' % dom_id"
+                            t-out="labels['street']"
+                        />
+                    </div>
+                    <t t-if="question.address_suggest">
+                        <ul
+                            t-att-id="'%s_suggestions' % dom_id"
+                            class="o_survey_address_suggestions dropdown-menu w-100 shadow-sm d-none"
+                            role="listbox"
+                            t-att-aria-label="labels['street']"
+                        />
+                        <div
+                            class="visually-hidden"
+                            role="status"
+                            aria-live="polite"
+                            data-address-status=""
+                        />
+                    </t>
+                </div>
+                <div
+                    t-attf-class="col-12 #{'' if address['value']['street2'] else 'd-none'}"
+                    data-address-street2-row=""
+                >
+                    <div class="form-floating">
+                        <input
+                            t-att-id="'%s_street2' % dom_id"
+                            class="form-control"
+                            type="text"
+                            placeholder=" "
+                            data-address-part="street2"
+                            t-att-value="address['value']['street2'] or None"
+                            t-att-autocomplete="address['autocomplete']['street2']"
+                        />
+                        <label t-att-for="'%s_street2' % dom_id">
+                            <t t-out="labels['street2']" />
+                            <span
+                                class="o_survey_address_optional ms-1"
+                            >(optional)</span>
+                        </label>
+                    </div>
+                </div>
+                <div
+                    t-attf-class="col-12 #{'d-none' if address['value']['street2'] else ''}"
+                >
+                    <button
+                        type="button"
+                        class="btn btn-link btn-sm p-0 text-decoration-none"
+                        data-address-add-street2=""
+                    >+ Add apartment, suite, etc.</button>
+                </div>
+                <div class="col-12">
+                    <div class="o_survey_address_locality d-flex flex-wrap gap-2">
+                        <t t-foreach="['city', 'state_id', 'zip']" t-as="part">
+                            <t t-set="part_id" t-value="'%s_%s' % (dom_id, part)" />
+                            <t t-set="shown" t-value="part in layout['locality']" />
+                            <t t-set="required" t-value="part in layout['required']" />
+                            <div
+                                t-attf-class="o_survey_address_cell o_survey_address_cell_#{part} #{'' if shown else 'd-none'}"
+                                t-att-data-address-cell="part"
+                                t-att-style="'order: %s' % layout['locality'].index(part) if shown else None"
+                            >
+                                <div class="form-floating">
+                                    <select
+                                        t-if="part == 'state_id'"
+                                        t-att-id="part_id"
+                                        class="form-select"
+                                        data-address-part="state_id"
+                                        t-att-autocomplete="address['autocomplete'][part]"
+                                        t-att-data-address-required="'1' if required else None"
+                                    >
+                                        <option value="" />
+                                        <option
+                                            t-foreach="layout['states']"
+                                            t-as="state_option"
+                                            t-att-value="state_option[0]"
+                                            t-att-selected="state_option[0] == address['state'].id or None"
+                                            t-out="state_option[1]"
+                                        />
+                                    </select>
+                                    <input
+                                        t-else=""
+                                        t-att-id="part_id"
+                                        class="form-control"
+                                        type="text"
+                                        placeholder=" "
+                                        t-att-data-address-part="part"
+                                        t-att-value="address['value'][part] or None"
+                                        t-att-autocomplete="address['autocomplete'][part]"
+                                        t-att-data-address-required="'1' if required else None"
+                                        t-att-data-address-pattern="layout['zip_pattern'] if part == 'zip' else None"
+                                    />
+                                    <label t-att-for="part_id">
+                                        <span
+                                            class="o_survey_address_label"
+                                            t-out="labels[part]"
+                                        />
+                                        <span
+                                            t-attf-class="o_survey_address_optional ms-1 #{'d-none' if required else ''}"
+                                        >(optional)</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+</odoo>

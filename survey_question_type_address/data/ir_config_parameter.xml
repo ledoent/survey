@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo noupdate="1">
+    <record id="photon_url" model="ir.config_parameter">
+        <field name="key">survey_question_type_address.photon_url</field>
+        <field name="value">https://photon.komoot.io</field>
+    </record>
+</odoo>
