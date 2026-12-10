@@ -432,6 +432,10 @@ export class SurveyAddress extends Interaction {
         this.listEl.classList.toggle("show", open);
         this.streetEl.setAttribute("aria-expanded", String(open));
         this.streetEl.removeAttribute("aria-activedescendant");
+        if (open) {
+            // A street low on the screen would open its list out of sight.
+            this.listEl.scrollIntoView({block: "nearest"});
+        }
         this.statusEl.textContent = open
             ? _t(
                   "%s addresses found. Use the arrow keys to choose one.",
