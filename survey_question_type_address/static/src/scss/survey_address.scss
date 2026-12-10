@@ -1,0 +1,40 @@
+.o_survey_address {
+    max-width: 42rem;
+
+    // Narrow screens: city on its own row, state and postal code side by side.
+    .o_survey_address_cell {
+        flex: 1 1 40%;
+        min-width: 0;
+    }
+    .o_survey_address_cell_city {
+        flex-basis: 100%;
+    }
+    @include media-breakpoint-up(sm) {
+        .o_survey_address_cell_city {
+            flex: 2 1 0;
+        }
+        .o_survey_address_cell_state_id {
+            flex: 1.5 1 0;
+        }
+        .o_survey_address_cell_zip {
+            flex: 1 1 0;
+            min-width: 7.5rem;
+        }
+    }
+
+    .o_survey_address_suggestions {
+        top: 100%;
+        left: 0;
+        margin-top: 0.125rem;
+        max-height: 22rem;
+        overflow-y: auto;
+    }
+    .o_survey_address_suggestion {
+        cursor: pointer;
+        white-space: normal;
+    }
+    .o_survey_address_optional {
+        font-weight: normal;
+        opacity: 0.75;
+    }
+}
